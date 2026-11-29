@@ -202,6 +202,7 @@ async function boot() {
   S.employees = await db.listEmployees(true);
   try { S.sigs = await db.listSignatures(); } catch { S.sigs = {}; }
   render();
+  autoFinalize().catch(() => {});
 }
 
 let loginMode = "staff"; try { loginMode = localStorage.getItem("pp-login") || "staff"; } catch {}
@@ -720,8 +721,8 @@ async function eventAdminCard() {
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
   { id: "2026-11-30",
-    ko: ["💰 '이번 급여 예상'에 이번 기간 보너스(예: ☕ 못 쉰 휴게 지급)도 같이 보여요."],
-    en: ["💰 'Expected pay this period' now also shows this period's bonuses (e.g. ☕ paid missed break)."] },
+    ko: ["📅 16–30일 급여는 29일 근무(밤 근무 포함)까지예요. 30일 근무는 다음 1–15일 급여에 들어가요 (11/30 근무 → 12/15 급여).", "✅ 기간이 끝나고 출퇴근 기록이 다 있으면 급여가 자동으로 확정돼요 → Payroll 탭 맨 위 '확인했어요'를 눌러 주세요.", "💰 '이번 급여 예상'에 이번 기간 보너스(예: ☕ 못 쉰 휴게 지급)도 같이 보여요."],
+    en: ["📅 The 16–30 pay covers shifts up to the 29th (night shift included). Shifts on the 30th go in the next 1–15 pay (Nov 30 shift → Dec 15 pay).", "✅ When the period ends and all your clock-ins/outs are complete, your payslip is finalized automatically → tap 'I confirm' at the top of the Payroll tab.", "💰 'Expected pay this period' now also shows this period's bonuses (e.g. ☕ paid missed break)."] },
   { id: "2026-11-28",
     ko: ["⏰ 20:00–04:00 (20-4) 근무와 라이더는 식사 휴게가 없어요 — 8시간 전부 급여로 계산해요. 이 근무에는 '휴게 안 씀' 사유서가 나가지 않아요."],
     en: ["⏰ The 20:00–04:00 (20-4) shift and riders have no meal break — all 8 hours are paid. No 'break not taken' explanation letter for these shifts."] },
@@ -3577,6 +3578,51 @@ async function autoPay(emp, month, half, punches) {
   const R = P.shared_at && P.result && P.result.net != null ? { ...P.result } : computePayroll(paidDays(P.days), payOpts(P));
   if (!R.payout) R.payout = payoutOf(P, R, emp);
   return { emp, P, R };
+}
+/* ---- auto-finalize (owner 2026-11-30 "기간 끝나면 자동 확정·공개"): when the owner opens the app, every payroll whose
+   period has ended (last paid day = the 29th for 16–30, see carriesOver) is computed, saved and shared with the employee
+   (→ "확인했어요" button) — only when nothing is open: every scheduled work day has a complete app clock-in/out (or an absence),
+   no clock-in/out reason or absence waiting for a decision. Paper time-card staff and anything else are left for the owner. */
+let AUTO_FIN_RUN = false;
+async function autoFinalize() {
+  if (AUTO_FIN_RUN || S.user?.role !== "owner" || !Object.keys(HOL).length) return; AUTO_FIN_RUN = true;   // no holiday list → don't risk it
+  const now = today(), cur = periodForDate(now);
+  const prevD = addDays(cur.start, -1), pers = [periodForDate(prevD), cur];
+  const done = [], held = [];
+  for (const per of pers) {
+    const lastPaid = datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop();
+    if (!lastPaid || now <= lastPaid) continue;
+    const [y, m] = per.start.split("-").map(Number);
+    for (const emp of S.employees.filter(e => onPayroll(e, per.start) && e.name !== "test")) {
+      try {
+        if (schemeOf(emp) === "paper") continue;
+        const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
+        await loadPay(P);
+        if (P.status === "paid" || P.shared_at) continue;
+        const pd = paidDays(P.days);
+        const miss = pd.filter(d => DAY_TYPES[d.type]?.worked && !d.card && !d.prevPaid && !d.sepPay).map(d => d.date.slice(5));
+        const absWait = pd.filter(d => d.abs === "pending" || d.absHold).map(d => d.date.slice(5));
+        const pend = (await db.listPunches(emp.id, P.carry[0] || P.start, P.end)).filter(q => q.status === "pending").length;
+        const why = [miss.length && evL(`출퇴근 빠짐 ${miss.join(", ")}`, `missing clock-in/out ${miss.join(", ")}`), absWait.length && evL(`결석 확인 대기 ${absWait.join(", ")}`, `absence waiting ${absWait.join(", ")}`), pend && evL(`출퇴근 사유 승인 대기 ${pend}건`, `${pend} clock reason(s) waiting`)].filter(Boolean);
+        if (!pd.some(d => DAY_TYPES[d.type]?.worked || d.type === "sil")) continue;
+        if (miss.length && miss.every(x => x === lastPaid.slice(5)) && !absWait.length && !pend && now === addDays(lastPaid, 1)) continue;   // last night shift may still be running — next time
+        if (why.length) { held.push(`${emp.name} (${periodLabel(P.start, P.end)}): ${why.join(" · ")}`); continue; }
+        const res = computePayroll(pd, payOpts(P));
+        res.payout = payoutOf(P, res, emp);
+        res.ledgerItems = P.ledger.map(l => ({ kind: l.kind, biz_date: l.biz_date, amount: +l.amount, note: l.note || "", note_en: l.note_en || "", verified: l.verified, authorized: l.authorized }));
+        const row = await db.savePayroll({ id: P.id || undefined, employee_id: emp.id, period_start: P.start, period_end: P.end, pay_type: P.pay_type, daily_rate: P.daily_rate, monthly_rate: P.monthly_rate, allowance_per_day: P.allowance_per_day,
+          break_hours: P.break_hours, days: P.days, late_minutes: P.late_minutes, incentive: P.incentive, other_deduction: P.other_deduction, gov: P.gov, result: res, status: P.status, shared_at: new Date().toISOString() });
+        await db.attachLedger(P.ledger.map(l => l.id), row.id);
+        done.push(`${emp.name} ₱${money(res.net)}`);
+      } catch (e) { held.push(`${emp.name}: ${errMsg(e)}`); }
+    }
+  }
+  if (!done.length && !held.length) return;
+  if (S.pay) S.pay.loaded = false;
+  const close = sheet([h("h3", {}, "🤖 " + evL("급여 자동 확정", "Payroll auto-finalized")),
+    done.length ? h("div", {}, h("b", {}, evL(`확정 · 직원 공개 ${done.length}명`, `Finalized & shared: ${done.length}`)), h("p", { class: "muted", style: "margin:4px 0 10px" }, done.join(" · "))) : null,
+    held.length ? h("div", {}, h("b", {}, evL("보류 (확인 필요)", "On hold (check)")), ...held.map(x => h("div", { class: "muted", style: "font-size:13px" }, "• " + x))) : null,
+    h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "sp" }), h("button", { class: "btn primary", onclick: () => { close(); render(); } }, t("close")))]);
 }
 async function renderDue() {
   const main = document.getElementById("main");

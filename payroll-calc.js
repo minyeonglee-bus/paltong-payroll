@@ -199,7 +199,9 @@ export function periodOf(y, m, half) {
   if (half !== 1) return { start: `${y}-${pad2(m)}-16`, end: `${y}-${pad2(m)}-${pad2(Math.min(last, 30))}`, half: 2, monthEnd: `${y}-${pad2(m)}-${pad2(last)}`,
     ...(`${y}-${pad2(m)}` >= "2026-11" ? { carry: [`${y}-${pad2(m)}-15`] } : {}) };   // the 15th (paid with the 16–30 payroll)
   const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
-  const carry = lastDay(py, pm) === 31 ? [`${py}-${pad2(pm)}-30`, `${py}-${pad2(pm)}-31`] : [];   // previous month's 30th + 31st
+  // previous month's 30th + 31st (31-day months) · from Nov 30, 2026 the 30th of a 30-day month too (owner 2026-11-30: 16–30 pay closes with the 29th)
+  const p30 = `${py}-${pad2(pm)}-30`;
+  const carry = lastDay(py, pm) === 31 ? [p30, `${py}-${pad2(pm)}-31`] : lastDay(py, pm) === 30 && p30 >= "2026-11-30" ? [p30] : [];
   return { start: `${y}-${pad2(m)}-01`, end: `${y}-${pad2(m)}-15`, half: 1, carry };
 }
 /** shift that crosses midnight (18-4, 20-6, 22-8 …) */
@@ -210,10 +212,10 @@ export function payDayOf(start, end) {
 }
 /** this date is paid in the next payroll: the 15th (the 1–15 pay ends with the 14th's night shift, from Dec 2026;
  *  Nov 15 was settled by hand: in the 1–15 payroll for some, carried into Nov 16–30 for the others),
- *  anything on the 30th or 31st of a 31-day month (the 16–30 pay ends with the 29th's night shift) */
+ *  anything on the 30th or 31st of a 31-day month, and the 30th of any month from Nov 30, 2026 (the 16–30 pay ends with the 29th's night shift) */
 export function carriesOver(date, shift) {
   const [y, m, d] = date.split("-").map(Number);
-  return d === 31 || (d === 30 && lastDay(y, m) === 31) || (d === 15 && date >= "2026-12-15");
+  return d === 31 || (d === 30 && (lastDay(y, m) === 31 || date >= "2026-11-30")) || (d === 15 && date >= "2026-12-15");
 }
 /** the roster days that count in this payroll: own days minus the ones carried out, plus carried-in rows (carry: true) */
 export const paidDays = days => (days || []).filter(d => d.carry ? carriesOver(d.date, d.shift) || [15, 31].includes(+d.date.slice(8)) : !carriesOver(d.date, d.shift));

@@ -18,7 +18,8 @@ assert.equal(periodForDate("2026-12-31").start, "2027-01-01");
 assert.equal(periodOf(2026, 2, 2).end, "2026-02-28");
 assert.equal(periodOf(2026, 11, 2).end, "2026-11-30");
 assert.deepEqual(periodOf(2026, 11, 1).carry, ["2026-10-30", "2026-10-31"]);
-assert.deepEqual(periodOf(2026, 12, 1).carry, []);
+assert.deepEqual(periodOf(2026, 12, 1).carry, ["2026-11-30"]);   // owner 2026-11-30: Nov 16–30 pay closes with the 29th
+assert.deepEqual(periodOf(2026, 10, 1).carry, []);                 // before that: September 30 stayed in Sep 16–30
 assert.deepEqual(periodOf(2026, 11, 2).carry, ["2026-11-15"]);              // owner 2026-11-18: the 15th goes in the 16–30 pay
 assert.equal(periodOf(2026, 10, 2).carry, undefined);
 assert.ok(carriesOver("2026-12-15", "8-18") && carriesOver("2026-12-15", "20-4") && !carriesOver("2026-12-14", "20-4") && !carriesOver("2026-11-15", "8-18"));
@@ -29,11 +30,13 @@ assert.equal(payDayOf("2026-11-01", "2026-11-15"), "2026-11-15");
 assert.equal(payDayOf("2026-12-16", "2026-12-30"), "2026-12-30");                       // November has 30 days
 assert.deepEqual(periodOf(2027, 1, 1).carry, ["2026-12-30", "2026-12-31"]);
 assert.ok(isNightShift("20-4") && isNightShift("22-8") && !isNightShift("8-18") && !isNightShift("12-22"));
-assert.ok(carriesOver("2026-10-30", "20-4") && carriesOver("2026-10-30", "8-18") && !carriesOver("2026-10-29", "20-4") && !carriesOver("2026-11-30", "20-4") && carriesOver("2026-10-31", "8-18"));
+assert.ok(carriesOver("2026-10-30", "20-4") && carriesOver("2026-10-30", "8-18") && !carriesOver("2026-10-29", "20-4") && carriesOver("2026-11-30", "20-4") && !carriesOver("2026-09-30", "20-4") && carriesOver("2026-10-31", "8-18"));
 // 16–30: the 30th night shift drops out …
 assert.deepEqual(paidDays([{ date: "2026-10-29", shift: "20-4" }, { date: "2026-10-30", shift: "20-4" }]).map(d => d.date), ["2026-10-29"]);
 assert.equal(paidDays([{ date: "2026-10-30", shift: "8-18" }]).length, 0);   // 30th day shift also goes to the next pay
-assert.equal(paidDays([{ date: "2026-11-30", shift: "8-18" }]).length, 1);   // 30-day month: the 30th stays
+assert.equal(paidDays([{ date: "2026-11-30", shift: "8-18" }]).length, 0);   // from Nov 30, 2026 the 30th goes to the next 1–15 pay
+assert.equal(paidDays([{ date: "2026-11-30", shift: "18-4", carry: true }]).length, 1);
+assert.equal(paidDays([{ date: "2026-09-30", shift: "8-18" }]).length, 1);   // earlier 30-day months: the 30th stayed
 // … and comes back in 1–15 with the 31st (30th day shifts too)
 assert.deepEqual(paidDays([{ date: "2026-10-30", shift: "20-4", carry: true }, { date: "2026-10-31", shift: "8-18", carry: true }, { date: "2026-11-01", shift: "8-18" }]).map(d => d.date), ["2026-10-30", "2026-10-31", "2026-11-01"]);
 assert.equal(paidDays([{ date: "2026-10-30", shift: "8-18", carry: true }]).length, 1);
