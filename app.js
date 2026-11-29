@@ -719,6 +719,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30",
+    ko: ["💰 '이번 급여 예상'에 이번 기간 보너스(예: ☕ 못 쉰 휴게 지급)도 같이 보여요."],
+    en: ["💰 'Expected pay this period' now also shows this period's bonuses (e.g. ☕ paid missed break)."] },
   { id: "2026-11-28",
     ko: ["⏰ 20:00–04:00 (20-4) 근무와 라이더는 식사 휴게가 없어요 — 8시간 전부 급여로 계산해요. 이 근무에는 '휴게 안 씀' 사유서가 나가지 않아요."],
     en: ["⏰ The 20:00–04:00 (20-4) shift and riders have no meal break — all 8 hours are paid. No 'break not taken' explanation letter for these shifts."] },
@@ -2646,10 +2649,15 @@ function myEstCard(emp, v) {
   const R = computePayroll(paidDays(days), { scheme: schemeOf(emp), payType: emp.pay_type || "daily", daily: +emp.daily_rate, monthly: +emp.monthly_rate || 0, breakHrs: breakFor(emp, st.break_hours),
     allowancePerDay: +emp.allowance_per_day || 0, gov: { share: 0.5 }, govShare: 0.5, hoursPerDay: +st.hours_per_day || 10, latePenalty: st.late_penalty !== false,
     monthlyBasic: +st.monthly_basic || 25945, otIncluded: st.monthly_ot_incl ?? 1 });
+  // owner 2026-11-30 "확인 왜 안 떠": bonuses already recorded for this period (e.g. ☕ missed-break pay) are added to the estimate
+  const inPer = d => { const q = periodForDate(d); return q.start === per.start; };
+  const bon = (v.ledger || []).filter(l => l.kind === "bonus" && !l.deducted && l.biz_date && inPer(l.biz_date));
+  const bonSum = bon.reduce((a, l) => a + (+l.amount || 0), 0);
   return h("div", { class: "card", id: "my-est", style: "border:2px dashed var(--gold)" },
     h("div", { class: "row", style: "align-items:center;flex-wrap:wrap" },
       h("div", {}, h("h2", { style: "margin:0" }, t("myEst")), h("div", { class: "muted" }, periodLabel(per.start, per.end) + " · " + tf("myEstDays", { n: worked.length }))),
-      h("span", { class: "sp" }), h("div", { class: "money", style: "font-size:26px;font-weight:800" }, "₱" + money(R.gross))),
+      h("span", { class: "sp" }), h("div", { class: "money", style: "font-size:26px;font-weight:800" }, "₱" + money(R.gross + bonSum))),
+    bon.length ? h("div", { style: "margin-top:6px;font-size:13px" }, ...bon.map(l => h("div", { class: "money pos" }, `+₱${money(l.amount)} · ${l.biz_date.slice(5)} ${noteOf(l) || t("k_bonus")}`))) : null,
     h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px" }, t("myEstNote")));
 }
 function staffCalcCard(emp, v) {
