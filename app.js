@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30b",
+    ko: ["🗂 급여 기간: 1일 급여 = 전달 말일 ~ 14일 근무 · 16일 급여 = 15일 ~ 29일 근무.", "✅ 사장님이 타임카드를 올리고 앱 출퇴근과 맞으면 급여가 확정돼요 → 앱을 열면 바로 '급여명세서가 확정됐어요' 창이 떠요. 명세서와 타임카드 사진을 보고 '확인했어요'를 눌러 주세요."],
+    en: ["🗂 Pay periods: the 1st-half pay = last day of the previous month to the 14th · the 2nd-half pay = the 15th to the 29th.", "✅ When the manager uploads your time card and it matches your app clock-ins, your payslip is finalized → a 'Your payslip is final' window opens in the app. Check the payslip and the time-card photo, then press 'I checked it'."] },
   { id: "2026-11-30",
     ko: ["📅 16–30일 급여는 29일 근무(밤 근무 포함)까지예요. 30일 근무는 다음 1–15일 급여에 들어가요 (11/30 근무 → 12/15 급여).", "✅ 기간이 끝나고 출퇴근 기록이 다 있으면 급여가 자동으로 확정돼요 → Payroll 탭 맨 위 '확인했어요'를 눌러 주세요.", "💰 '이번 급여 예상'에 이번 기간 보너스(예: ☕ 못 쉰 휴게 지급)도 같이 보여요."],
     en: ["📅 The 16–30 pay covers shifts up to the 29th (night shift included). Shifts on the 30th go in the next 1–15 pay (Nov 30 shift → Dec 15 pay).", "✅ When the period ends and all your clock-ins/outs are complete, your payslip is finalized automatically → tap 'I confirm' at the top of the Payroll tab.", "💰 'Expected pay this period' now also shows this period's bonuses (e.g. ☕ paid missed break)."] },
@@ -1367,6 +1370,24 @@ function homeEditSheet() {
         try { localStorage.setItem(pinKey(), JSON.stringify(pick)); } catch (e) {}
         close(); renderStaffHome(); } }, t("save")))]);
 }
+/* staff: time-card photo of a final payslip (pr_emp_timecards) */
+async function myCardPhotos(p) {
+  try { const r = await db.empTimecards(EMP.no, EMP.pin, p.period_start); if (!r.ok) throw new Error(pinErr(r.err, "noData"));
+    photoView(r.photos, `🗂 ${evL("타임카드", "Time card")} · ${periodLabel(p.period_start, p.period_end)}`); } catch (e) { toast(errMsg(e)); }
+}
+/* staff: payslip just finalized → shows first thing after opening the app (owner 2026-11-30 "확인하게 바로 뜨게") */
+function finalPopup(list, openSlip, next) {
+  const p = list[0];
+  const close = sheet([h("h3", {}, "💰 " + evL("급여명세서가 확정됐어요", "Your payslip is final")),
+    h("p", { style: "margin:0 0 4px" }, h("b", {}, periodLabel(p.period_start, p.period_end))),
+    h("div", { class: "money", style: "font:800 30px var(--mono);margin:4px 0 8px" }, "₱" + money(p.result.net)),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, evL("명세서와 타임카드를 보고 맞으면 \"확인했어요\"를 눌러 주세요. 틀린 곳이 있으면 사장님께 말해 주세요.",
+      "Open the payslip and your time card. If everything is right, press \"I checked it\". If something is wrong, tell the manager.")),
+    h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
+      h("button", { class: "btn", type: "button", onclick: () => { close(); next(); } }, evL("나중에", "Later")), h("span", { class: "sp" }),
+      h("button", { class: "btn", type: "button", onclick: () => myCardPhotos(p) }, "🗂 " + evL("타임카드", "Time card")),
+      h("button", { class: "btn primary", type: "button", id: "final-pop-open", onclick: () => { close(); (EMP.slipSeen ||= new Set()).add(p.period_start); EMP.tab = "pay"; renderStaffHome(); openSlip(p); } }, t("myFinalOpen")))], { lock: true });
+}
 function renderStaffHome() {
   const v = EMP.data, emp = v.employee;
   if (!EMP.preview && !emp.intro_seen_at) return renderIntro();
@@ -1398,15 +1419,16 @@ function renderStaffHome() {
   const openSlip = p => payslip({ start: p.period_start, end: p.period_end, daily_rate: p.daily_rate, status: p.status, paid_on: p.paid_on, paid_via: p.paid_via, note: p.note || "", ack_at: p.ack_at, pay_type: p.pay_type || "daily", monthly_rate: p.monthly_rate }, { name: emp.name, position: emp.position, info: emp.info, signature: v.signature }, p.result);
   const finals = v.payrolls.filter(p => p.shared && p.status !== "paid" && p.result);
   const finalCard = finals.length ? h("div", { class: "card", id: "my-final", style: "border:2px solid var(--gold)" }, h("h2", {}, t("myFinal")),
-    ...finals.map(p => { let seen = false;
+    ...finals.map(p => { const seenSet = EMP.slipSeen ||= new Set();
       const ack = p.ack_at ? h("span", { class: "pill paid", id: "my-ack-done" }, tf("ackDone", { d: new Date(p.ack_at).toLocaleDateString() }))
-        : h("button", { class: "btn", type: "button", id: "my-ack", onclick: () => { if (!seen) return toast(t("ackFirst"));
+        : h("button", { class: "btn", type: "button", id: "my-ack", onclick: () => { if (!seenSet.has(p.period_start)) return toast(t("ackFirst"));
             confirmSheet(t("ackQ"), async () => { try { const r = await db.empAck(EMP.no, EMP.pin, p.period_start); if (!r.ok) throw new Error(pinErr(r.err, "noData"));
               p.ack_at = new Date().toISOString(); renderStaffHome(); } catch (er) { toast(errMsg(er)); } }, { ask: true }); } }, t("ackBtn"));
       return h("div", { class: "row", style: "align-items:center;flex-wrap:wrap" },
         h("div", {}, h("b", {}, periodLabel(p.period_start, p.period_end)), h("div", { class: "muted" }, t("sharedStaff"))),
         h("span", { class: "sp" }), h("div", { class: "money", style: "font-size:26px;font-weight:800" }, "₱" + money(p.result.net)),
-        h("button", { class: "btn primary", type: "button", onclick: () => { seen = true; openSlip(p); } }, t("myFinalOpen")), ack); })) : null;
+        h("button", { class: "btn primary", type: "button", onclick: () => { seenSet.add(p.period_start); openSlip(p); } }, t("myFinalOpen")),
+        h("button", { class: "btn", type: "button", onclick: () => myCardPhotos(p) }, "🗂 " + evL("타임카드", "Time card")), ack); })) : null;
   // owner 2026-11-24: 7 tabs so staff find things fast — 홈 · 급여 · 출석 · 경고 · 수리 · 서류 · 내 정보.
   // Every card starts folded (tap the title to open); cards that need action (solid border) stay open. Urgent things sit at the top of Home.
   const noPay = !!emp.info?.no_payroll, year = new Date().getFullYear();
@@ -1479,7 +1501,8 @@ function renderStaffHome() {
   if (!EMP.newShown) { EMP.newShown = true;   // 📢 notice first, then what's new
     const eq = async () => { if (await equipReminder()) EMP.afterEquip = () => whatsNewSheet(false); else whatsNewSheet(false); };
     const rest = async () => { if (await warnReminder()) EMP.afterWarn = () => { renderStaffHome(); eq(); }; else eq(); };
-    checkNotices().then(shown => { if (shown) EMP.afterNotice = rest; else rest(); });
+    const notices = () => checkNotices().then(shown => { if (shown) EMP.afterNotice = rest; else rest(); });
+    if (!noPay && !EMP.preview && finals.some(p => !p.ack_at)) finalPopup(finals.filter(p => !p.ack_at), openSlip, notices); else notices();
     setTimeout(empPushCheck, 1200); }   // asks once per app open, after the other popups
 }
 const addD = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
@@ -3579,41 +3602,56 @@ async function autoPay(emp, month, half, punches) {
   if (!R.payout) R.payout = payoutOf(P, R, emp);
   return { emp, P, R };
 }
-/* ---- auto-finalize (owner 2026-11-30 "기간 끝나면 자동 확정·공개"): when the owner opens the app, every payroll whose
-   period has ended (last paid day = the 29th for 16–30, see carriesOver) is computed, saved and shared with the employee
-   (→ "확인했어요" button) — only when nothing is open: every scheduled work day has a complete app clock-in/out (or an absence),
-   no clock-in/out reason or absence waiting for a decision. Paper time-card staff and anything else are left for the owner. */
+/* ---- auto-finalize (owner 2026-11-30 "기간 끝나면 자동 확정·공개", 04:55 "타임카드 올리면 마감 · 바로 확인하게", 04:58 "등록하면 자동으로 클로드에서 확인"):
+   the owner uploads each employee's time-card photo (지급 예정 → 🗂 타임카드) → a scheduled Claude run compares the photo with the app
+   clock-ins (pr_timecards.app_days) → status 'ok' / 'mismatch'. Only 'ok' payrolls are computed, saved and shared (→ staff push + "확인했어요" popup),
+   and only when nothing is open: every work day has a complete app clock-in/out (or an absence), no reason / absence waiting.
+   Periods: 1일 급여 = 전달 말일(30·31)–14일 근무 · 16일 급여 = 15–29일 근무 (carriesOver). */
+// the payroll periods to close now: last period + current one, when their last paid day is over
+function endedPeriods(now = today()) {
+  const cur = periodForDate(now), prev = periodForDate(addDays(cur.start, -1));
+  return [prev, cur].map(per => ({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() })).filter(per => per.lastPaid && now > per.lastPaid);
+}
+// → { done: "Name ₱net" } | { held: "reason" } | {} (nothing to do)
+async function finalizeOne(emp, per, now = today()) {
+  if (schemeOf(emp) === "paper") return { held: evL("종이 방식 — 급여 화면에서 직접 확정", "paper method — finalize on the pay screen") };
+  const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
+  await loadPay(P);
+  if (P.status === "paid" || P.shared_at) return {};
+  const pd = paidDays(P.days);
+  if (!pd.some(d => DAY_TYPES[d.type]?.worked || d.type === "sil")) return {};
+  const miss = pd.filter(d => DAY_TYPES[d.type]?.worked && !d.card && !d.prevPaid && !d.sepPay).map(d => d.date.slice(5));
+  const absWait = pd.filter(d => d.abs === "pending" || d.absHold).map(d => d.date.slice(5));
+  const pend = (await db.listPunches(emp.id, P.carry[0] || P.start, P.end)).filter(q => q.status === "pending").length;
+  const why = [miss.length && evL(`출퇴근 빠짐 ${miss.join(", ")}`, `missing clock-in/out ${miss.join(", ")}`), absWait.length && evL(`결석 확인 대기 ${absWait.join(", ")}`, `absence waiting ${absWait.join(", ")}`), pend && evL(`출퇴근 사유 승인 대기 ${pend}건`, `${pend} clock reason(s) waiting`)].filter(Boolean);
+  if (why.length) return { held: why.join(" · ") };
+  const res = computePayroll(pd, payOpts(P));
+  res.payout = payoutOf(P, res, emp);
+  res.ledgerItems = P.ledger.map(l => ({ kind: l.kind, biz_date: l.biz_date, amount: +l.amount, note: l.note || "", note_en: l.note_en || "", verified: l.verified, authorized: l.authorized }));
+  const row = await db.savePayroll({ id: P.id || undefined, employee_id: emp.id, period_start: P.start, period_end: P.end, pay_type: P.pay_type, daily_rate: P.daily_rate, monthly_rate: P.monthly_rate, allowance_per_day: P.allowance_per_day,
+    break_hours: P.break_hours, days: P.days, late_minutes: P.late_minutes, incentive: P.incentive, other_deduction: P.other_deduction, gov: P.gov, result: res, status: P.status, shared_at: new Date().toISOString() });
+  await db.attachLedger(P.ledger.map(l => l.id), row.id);
+  return { done: `${emp.name} ₱${money(res.net)}` };
+}
+// what the app would pay, per day — saved next to the photo so Claude can compare the card with it
+async function appDaysOf(emp, per) {
+  const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
+  await loadPay(P);
+  return paidDays(P.days).map(d => ({ date: d.date, type: d.type, shift: d.shift || "", app: d.card || "" }));
+}
 let AUTO_FIN_RUN = false;
-async function autoFinalize() {
-  if (AUTO_FIN_RUN || S.user?.role !== "owner" || !Object.keys(HOL).length) return; AUTO_FIN_RUN = true;   // no holiday list → don't risk it
-  const now = today(), cur = periodForDate(now);
-  const prevD = addDays(cur.start, -1), pers = [periodForDate(prevD), cur];
+async function autoFinalize(force) {
+  if ((AUTO_FIN_RUN && !force) || S.user?.role !== "owner" || !Object.keys(HOL).length) return; AUTO_FIN_RUN = true;   // no holiday list → don't risk it
+  const now = today(), pers = endedPeriods(now);
+  if (!pers.length) return;
+  const cards = await db.okTimecards(pers.map(p => p.start));
   const done = [], held = [];
   for (const per of pers) {
-    const lastPaid = datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop();
-    if (!lastPaid || now <= lastPaid) continue;
-    const [y, m] = per.start.split("-").map(Number);
     for (const emp of S.employees.filter(e => onPayroll(e, per.start) && e.name !== "test")) {
-      try {
-        if (schemeOf(emp) === "paper") continue;
-        const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
-        await loadPay(P);
-        if (P.status === "paid" || P.shared_at) continue;
-        const pd = paidDays(P.days);
-        const miss = pd.filter(d => DAY_TYPES[d.type]?.worked && !d.card && !d.prevPaid && !d.sepPay).map(d => d.date.slice(5));
-        const absWait = pd.filter(d => d.abs === "pending" || d.absHold).map(d => d.date.slice(5));
-        const pend = (await db.listPunches(emp.id, P.carry[0] || P.start, P.end)).filter(q => q.status === "pending").length;
-        const why = [miss.length && evL(`출퇴근 빠짐 ${miss.join(", ")}`, `missing clock-in/out ${miss.join(", ")}`), absWait.length && evL(`결석 확인 대기 ${absWait.join(", ")}`, `absence waiting ${absWait.join(", ")}`), pend && evL(`출퇴근 사유 승인 대기 ${pend}건`, `${pend} clock reason(s) waiting`)].filter(Boolean);
-        if (!pd.some(d => DAY_TYPES[d.type]?.worked || d.type === "sil")) continue;
-        if (miss.length && miss.every(x => x === lastPaid.slice(5)) && !absWait.length && !pend && now === addDays(lastPaid, 1)) continue;   // last night shift may still be running — next time
-        if (why.length) { held.push(`${emp.name} (${periodLabel(P.start, P.end)}): ${why.join(" · ")}`); continue; }
-        const res = computePayroll(pd, payOpts(P));
-        res.payout = payoutOf(P, res, emp);
-        res.ledgerItems = P.ledger.map(l => ({ kind: l.kind, biz_date: l.biz_date, amount: +l.amount, note: l.note || "", note_en: l.note_en || "", verified: l.verified, authorized: l.authorized }));
-        const row = await db.savePayroll({ id: P.id || undefined, employee_id: emp.id, period_start: P.start, period_end: P.end, pay_type: P.pay_type, daily_rate: P.daily_rate, monthly_rate: P.monthly_rate, allowance_per_day: P.allowance_per_day,
-          break_hours: P.break_hours, days: P.days, late_minutes: P.late_minutes, incentive: P.incentive, other_deduction: P.other_deduction, gov: P.gov, result: res, status: P.status, shared_at: new Date().toISOString() });
-        await db.attachLedger(P.ledger.map(l => l.id), row.id);
-        done.push(`${emp.name} ₱${money(res.net)}`);
+      const tc = cards.find(c => c.employee_id === emp.id && c.period_start === per.start);
+      if (!tc || tc.status !== "ok") continue;   // no time card yet / Claude still checking / card ≠ app → owner
+      try { const r = await finalizeOne(emp, per, now);
+        if (r.done) done.push(r.done); else if (r.held) held.push(`${emp.name} (${periodLabel(per.start, per.end)}): ${r.held}`);
       } catch (e) { held.push(`${emp.name}: ${errMsg(e)}`); }
     }
   }
@@ -3623,6 +3661,57 @@ async function autoFinalize() {
     done.length ? h("div", {}, h("b", {}, evL(`확정 · 직원 공개 ${done.length}명`, `Finalized & shared: ${done.length}`)), h("p", { class: "muted", style: "margin:4px 0 10px" }, done.join(" · "))) : null,
     held.length ? h("div", {}, h("b", {}, evL("보류 (확인 필요)", "On hold (check)")), ...held.map(x => h("div", { class: "muted", style: "font-size:13px" }, "• " + x))) : null,
     h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "sp" }), h("button", { class: "btn primary", onclick: () => { close(); render(); } }, t("close")))]);
+}
+/* ---- owner: 🗂 타임카드 — photo per employee for a period → Claude checks → finalized automatically ---- */
+const TC_STATUS = s => s === "ok" ? ["paid", evL("✅ Claude 확인 — 일치", "✅ Checked by Claude — matches")] : s === "mismatch" ? ["late", evL("⚠️ 다른 날 있음", "⚠️ Differences")] : ["draft", evL("🤖 Claude 확인 대기", "🤖 Waiting for Claude")];
+async function timecardSheet(per0) {
+  const pers = endedPeriods(); let per = per0 || pers[pers.length - 1] || periodForDate(today());
+  const box = h("div", {}, h("p", { class: "muted" }, h("span", { class: "spin" })));
+  const close = sheet([h("h3", {}, "🗂 " + evL("타임카드 올리기", "Upload time cards")), box], { lock: true });
+  const draw = async () => {
+    box.innerHTML = ""; box.append(h("p", { class: "muted" }, h("span", { class: "spin" })));
+    const days = datesBetween(per.start, per.end).filter(d => !carriesOver(d)), work = [...(per.carry || []), ...days];
+    let tcs, pays;
+    try { [tcs, pays] = await Promise.all([db.listTimecards(per.start), db.listPayrolls({ from: per.start })]); } catch (e) { box.innerHTML = ""; box.append(h("p", { class: "err" }, errMsg(e))); return; }
+    const emps = S.employees.filter(e => onPayroll(e, per.start) && e.name !== "test" && !e.info?.no_payroll);
+    const choices = [...new Map([...pers, periodForDate(today())].map(p => [p.start, p])).values()];
+    box.innerHTML = "";
+    box.append(
+      choices.length > 1 ? h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin-bottom:6px" }, choices.map(p => h("button", { class: "btn sm" + (p.start === per.start ? " primary" : ""), type: "button", onclick: () => { per = p; draw(); } }, periodLabel(p.start, p.end)))) : null,
+      h("p", { style: "margin:0 0 6px" }, h("b", {}, `${evL("근무", "Work days")} ${work[0].slice(5)} ~ ${work[work.length - 1].slice(5)}`), " · ", evL(`지급 ${payDayOf(per.start, per.end).slice(5)}`, `pay day ${payDayOf(per.start, per.end).slice(5)}`)),
+      h("small", { class: "muted", style: "display:block;margin-bottom:8px" }, evL("직원별로 📷 타임카드 사진을 올리면 Claude가 앱 출퇴근과 대조해요 (매시간). 일치하면 앱을 열 때 자동 확정 → 직원에게 푸시 + 앱에 \"확인했어요\" 창. 다르면 ⚠️로 다른 날을 알려 줘요 → 급여 화면에서 고친 뒤 \"마감\".",
+        "Upload each person's time-card photo (📷). Claude compares it with the app clock-ins (every hour). If it matches, the payroll is finalized when you open the app → push + \"I checked it\" popup for the employee. If not, ⚠️ shows the days → fix on the pay screen, then \"Close\".")),
+      h("div", { class: "list" }, emps.map(emp => {
+        const tc = tcs.find(x => x.employee_id === emp.id), pr = pays.find(x => x.employee_id === emp.id && x.period_start === per.start);
+        const final = pr && (pr.shared_at || pr.status === "paid");
+        const input = h("input", { type: "file", accept: "image/*", multiple: true, style: "display:none", onchange: async e => {
+          const files = [...e.target.files].slice(0, 4); e.target.value = ""; if (!files.length) return;
+          const btn = row.querySelector(".tc-up"); if (btn) { btn.disabled = true; btn.textContent = "…"; }
+          try { const photos = []; for (const f of files) photos.push(await absShrink(f));
+            await db.saveTimecard(emp.id, per.start, photos, await appDaysOf(emp, per)); toast(evL(`${emp.name} 올림 — Claude 확인 대기`, `${emp.name} uploaded — waiting for Claude`)); }
+          catch (er) { toast(errMsg(er)); }
+          draw(); } });
+        const st = tc ? TC_STATUS(tc.status) : null;
+        const row = h("div", { class: "item", style: "display:block" },
+          h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, emp.name),
+            final ? h("span", { class: "pill " + (pr.ack_at ? "paid" : "draft") }, pr.status === "paid" ? t("paid") : pr.ack_at ? t("ackPill") : evL("확정 · 직원 확인 대기", "Final · waiting for staff")) : st ? h("span", { class: "pill " + st[0] }, st[1]) : h("span", { class: "muted", style: "font-size:13px" }, evL("사진 없음", "no photo")),
+            h("span", { class: "sp" }), input,
+            tc ? h("button", { class: "btn sm ghost", type: "button", onclick: async () => { try { const ph = await db.timecardPhotos(emp.id, per.start); photoView(ph, `${emp.name} · ${periodLabel(per.start, per.end)}`); } catch (er) { toast(errMsg(er)); } } }, "👁") : null,
+            final ? null : h("button", { class: "btn sm tc-up" + (tc ? "" : " primary"), type: "button", onclick: () => input.click() }, "📷 " + (tc ? evL("다시", "Again") : evL("올리기", "Upload"))),
+            !final && tc && tc.status !== "uploaded" ? h("button", { class: "btn sm", type: "button", onclick: async e => { e.target.disabled = true;
+              try { const r = await finalizeOne(emp, per); toast(r.done ? "✅ " + r.done : r.held ? "⏸ " + r.held : evL("할 것 없음", "Nothing to do")); } catch (er) { toast(errMsg(er)); } draw(); } }, "✅ " + evL("마감", "Close")) : null,
+            final ? null : h("button", { class: "btn sm ghost", type: "button", onclick: () => { close(); S.pay = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half, loaded: false }; S.tab = "pay"; render(); } }, "✏️")),
+          tc?.check_note ? h("div", { class: "muted", style: "font-size:13px;white-space:pre-wrap;margin-top:4px" }, "🤖 " + tc.check_note) : null);
+        return row; })),
+      h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "btn", type: "button", onclick: () => draw() }, "🔄 " + evL("새로고침", "Refresh")), h("span", { class: "sp" }),
+        h("button", { class: "btn primary", type: "button", onclick: async () => { close(); await autoFinalize(true).catch(e => toast(errMsg(e))); render(); } }, t("close"))));
+  };
+  draw();
+}
+function photoView(photos, title) {
+  const close = sheet([h("h3", {}, title), ...(photos || []).map(p => h("a", { href: p, target: "_blank" }, h("img", { src: p, style: "width:100%;border-radius:8px;margin-bottom:8px;border:1px solid var(--line)" }))),
+    (photos || []).length ? null : h("p", { class: "muted" }, t("noData")),
+    h("div", { class: "row" }, h("span", { class: "sp" }), h("button", { class: "btn primary", type: "button", onclick: () => close() }, t("close")))]);
 }
 async function renderDue() {
   const main = document.getElementById("main");
@@ -3655,6 +3744,7 @@ async function renderDue() {
   const ORDER = ["waiter", "kitchen", "rider", "other"];
   due.sort((a, b) => ORDER.indexOf(a.emp.position) - ORDER.indexOf(b.emp.position) || String(a.emp.name).localeCompare(String(b.emp.name)));
   main.append(h("div", { class: "card" }, h("div", { class: "row" }, h("h3", {}, t("due_list")), h("span", { class: "sp" }),
+      h("button", { class: "btn sm primary", type: "button", id: "tc-btn", onclick: () => timecardSheet({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() }) }, "🗂 " + evL("타임카드", "Time cards")),
       due.length > 0 && h("button", { class: "btn sm", type: "button", onclick: () => batchPrint(rows, per.start, per.end) }, "🖨 " + t("printBatch"))),
     h("div", { class: "tbl" }, h("table", {}, h("tr", {}, h("th", {}, t("employee")), h("th", { class: "r" }, t("due_days")), h("th", { class: "r" }, t("due_net"))),
       due.map(x => h("tr", { style: "cursor:pointer", onclick: () => open(x) },
