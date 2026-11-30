@@ -27,14 +27,14 @@ const I18N = {
     gov: "법정 공제 (근로자 부담분)", perMonth: "월", govFixed: "법정 공제 고정액 (월, 본인 부담)", govFixedHelp: "실제 납부하는 월 금액 — 급여(보름)마다 절반씩 공제. 비우면 공제 안 함 (급여 화면 체크 시 표 기준 추정)", govShare: "매 급여 절반씩 (15일·30일)", govFull: "30일 급여에서 한 달치 한 번", govHelp: "그 달 보험료를 그 달 급여에서 공제해요 (절반씩 = 15일·30일에 반씩 / 한 번 = 30일에 전액). 직원 탭 고정액이 있으면 그 금액, 없으면 참고값 SSS 5% · PhilHealth 2.5% · Pag-IBIG 2% (최대 ₱200)",
     result: "계산 내역", basic: "기본급 (근무일 × 일급)", basicC: "기본급 (근무시간 × 시급)", basicM: "기본급 (월급 ÷ 2)", premium: "공휴일 가산 (특별 +30% · 정규 +1일)", premiumC: "휴무일·공휴일 할증", ot: "초과근무 (시간 × 일급÷{h})", otC: "초과근무 125%", nd: "야간근무 가산 (10%)", otIncl: "초과근무 (월급 포함분 1h/일 이내 · 별도 지급 없음)", otExtra: "초과근무 (포함분 1h/일 초과 · 125%)", basicSplit: "　└ 기본급 {b} + 포함 OT {o}", penalty: "지각 벌금 (지각액과 동일)",
     silPay: "유급휴가", holOff: "정규공휴일 유급 (쉼)", allowance: "오토바이 정비비 ({d}일 × ₱{a})", absentDed: "결근 공제 ({d}일)",
-    lateDed: "지각·조퇴 공제", gross: "총 지급액 (Gross)", dedHead: "── 공제 내역 ──", dedTotal: "공제 합계", otherManual: "수동 입력 (급여 계산 화면)", govSSS: "SSS (본인 부담)", govPH: "PhilHealth (본인 부담)", govPI: "Pag-IBIG (본인 부담)", adv: "가불금 (CA)", shortage: "현금 부족분", bonus: "보너스 (최고매출일 · 신메뉴 등)", net: "실수령액 (Net)",
+    lateDed: "지각·조퇴 공제", gross: "총 지급액 (Gross)", dedHead: "── 공제 내역 ──", dedTotal: "공제 합계", otherManual: "수동 입력 (급여 계산 화면)", govSSS: "SSS (본인 부담)", govPH: "PhilHealth (본인 부담)", govPI: "Pag-IBIG (본인 부담)", adv: "가불금 (CA)", shortage: "현금 부족분", bonus: "보너스 (최고매출일 · 신메뉴 등)", retro: "소급 (지난 급여 누락분)", net: "실수령액 (Net)",
     summary: "근무 {d}일{hd} · 초과 {o}h · 유급휴가 {s}일", summaryC: "근무 {d}일 · {h}h · 초과 {o}h · 야간 {n}h · 유급휴가 {s}일", halfSum: " + 반일 {n}", netLbl: "실수령액",
     for13: "13월급 산정용 기본급", riderNote: "배달비·유류비는 당일 현금 지급 (캐시북 직원 탭) · 급여에 포함 안 됨", monthlyNote: "월급 ₱30,000 = 기본 25,945 + 포함 OT 4,055 (08~18시 중 1h/일) · 일급 994.70 · 시급 124.34 · 그 밖의 초과근무(18시 이후)·휴무일 130%·공휴일·야간은 별도 · 결근·지각은 일급/시급 기준 공제 · 13월급은 기본 25,945 기준",
     save: "저장", saved: "저장됨", markPaid: "지급 완료로 기록", paid: "지급됨", draft: "작성중", unpay: "지급 취소", paidOn: "지급일", paidVia: "지급 계좌", slip: "급여명세서", print: "인쇄", printSimple: "간단 인쇄 (58mm)", printA4: "상세 인쇄 (A4)", printBatch: "일괄 인쇄 (A4 한 장에 6명)", delete: "삭제", confirmDel: "정말 삭제할까요?", yes: "삭제", cancel: "취소", no: "아니요", ok: "네", close: "닫기",
     emp_add: "직원 추가", emp_name: "이름", emp_pos: "직위", pos_waiter: "웨이터/서버", pos_kitchen: "주방", pos_rider: "라이더", pos_other: "기타",
     emp_status: "고용 형태", st_regular: "정규직", st_probationary: "수습", st_fixed: "계약직", st_other: "기타", emp_hired: "입사일", hired_title: "입사일 (Date hired)", hired_help: "빨통에서 처음 일한 날을 계약서대로 정확히 적어 주세요.", hired_pay: "13th month는 페이앱이 확정한 금액으로 지급해요. 입사일이 틀리면 금액도 틀려지니 정확히 적어 주세요.", hired_save: "저장", hired_need: "날짜를 골라 주세요", hired_bad: "오늘 이전 날짜를 골라 주세요", hired_q: "입사일 {d} 맞나요? 저장하면 직접 고칠 수 없어요.", hired_locked: "이미 저장했어요. 틀렸으면 관리자에게 말해 주세요.", hired_selfTag: "🔒 직원 입력 {d}", hired_prevTag: "이전 {d}", emp_bday: "생일", emp_active: "재직 중", emp_note: "메모",
     emp_payType: "급여 형태", pt_daily: "일급", pt_monthly: "월급 (OT 포함)",
-    led_add: "기록 추가", led_kind: "종류", k_advance: "가불", k_shortage: "현금 부족분", k_bonus: "보너스 (+)", k_other: "기타 공제", led_date: "날짜", led_amount: "금액", led_note: "메모", led_noteKo: "메모 (한국어)", led_noteEn: "메모 (영어)", led_noteHelp: "영어 화면·영어 명세서엔 영어 메모가 나와요 (비우면 한국어 메모)",
+    led_add: "기록 추가", led_kind: "종류", k_advance: "가불", k_shortage: "현금 부족분", k_bonus: "보너스 (+)", k_retro: "소급 (+)", k_other: "기타 공제", led_date: "날짜", led_amount: "금액", led_note: "메모", led_noteKo: "메모 (한국어)", led_noteEn: "메모 (영어)", led_noteHelp: "영어 화면·영어 명세서엔 영어 메모가 나와요 (비우면 한국어 메모)",
     led_verified: "조사 완료 · 본인 책임 확인", led_auth: "서면 동의 받음", led_applies: "→ {p} 급여에 반영", led_deducted: "반영됨", led_pending: "미반영", led_filter_all: "전체",
     bonusHint: "계약서 6조 최고매출일 보너스 = 보름 중 매출 최고일 총매출 × 2% ÷ 그날 근무한 직원 수 (아래 버튼으로 캐시북+출퇴근에서 자동) · 주방 신메뉴 ₱500 (5조) · 생일 인센티브 ₱500 (3.4조, 직전 3개월 개근) · 개근 → 다음 달 유급휴가 1일 (3.2조)는 날짜 종류 '유급휴가'로",
     topBonus: "최고매출일 보너스 계산", topTitle: "최고매출일 보너스 (계약서 6조)", topDay: "최고매출일", topSales: "총매출", topPool: "풀 (2%)", topEach: "1인당", topStaff: "그날 근무 (출퇴근 기록 기준) — 체크 해제하면 제외", topSave: "보너스로 저장", topNone: "이 기간 캐시북 매출이 없어요", topDone: "{n}명에게 ₱{a} 보너스 저장했어요 (10/16 이후 급여에 자동 반영)", topExists: "이미 이 기간 최고매출일 보너스가 저장돼 있어요",
@@ -96,14 +96,14 @@ const I18N = {
     gov: "Statutory deductions (employee share)", perMonth: "mo", govFixed: "Fixed statutory deductions (monthly, employee share)", govFixedHelp: "Monthly amount actually remitted — half is deducted each payroll. Leave empty for none (ticking it on the payroll screen uses the table estimate)", govShare: "Half each payroll (15th & 30th)", govFull: "Whole month once, on the 30th payroll", govHelp: "The month's contribution comes out of that month's pay (half each = half on the 15th and half on the 30th / once = all on the 30th). Uses the fixed amount from the Staff tab, otherwise the reference SSS 5% · PhilHealth 2.5% · Pag-IBIG 2% (max ₱200)",
     result: "Computation", basic: "Basic pay (days × daily)", basicC: "Basic pay (hours × hourly)", basicM: "Basic pay (monthly ÷ 2)", premium: "Holiday extra (special +30% · regular +1 day)", premiumC: "Rest-day / holiday premium", ot: "Overtime (hours × daily÷{h})", otC: "Overtime 125%", nd: "Night differential (10%)", otIncl: "Overtime (within the built-in 1h/day · not paid separately)", otExtra: "Overtime (beyond the built-in 1h/day · 125%)", basicSplit: "　└ basic {b} + built-in OT {o}", penalty: "Late penalty (same as late amount)",
     silPay: "Paid leave", holOff: "Regular holiday paid (not worked)", allowance: "Motorcycle maintenance ({d} days × ₱{a})", absentDed: "Absence deduction ({d} days)",
-    lateDed: "Tardiness / undertime", gross: "Gross pay", dedHead: "── Deductions ──", dedTotal: "Total deductions", otherManual: "manual entry (payroll screen)", govSSS: "SSS (employee share)", govPH: "PhilHealth (employee share)", govPI: "Pag-IBIG (employee share)", adv: "Cash advances (CA)", shortage: "Cash shortage", bonus: "Bonus (highest-sales day · new menu)", net: "Net pay",
+    lateDed: "Tardiness / undertime", gross: "Gross pay", dedHead: "── Deductions ──", dedTotal: "Total deductions", otherManual: "manual entry (payroll screen)", govSSS: "SSS (employee share)", govPH: "PhilHealth (employee share)", govPI: "Pag-IBIG (employee share)", adv: "Cash advances (CA)", shortage: "Cash shortage", bonus: "Bonus (highest-sales day · new menu)", retro: "Back pay (missed in an earlier payroll)", net: "Net pay",
     summary: "{d} days{hd} · OT {o}h · leave {s} days", summaryC: "{d} days · {h}h · OT {o}h · night {n}h · leave {s} days", halfSum: " + {n} half", netLbl: "Net pay",
     for13: "Basic for 13th-month pay", riderNote: "Delivery fee & fuel are paid same day in cash (cash book Staff tab) · not part of payroll", monthlyNote: "₱30,000 = basic 25,945 + built-in OT 4,055 (1h/day within 08–18) · daily 994.70 · hourly 124.34 · other OT (after 18:00), rest day 130%, holidays and night diff paid on top · absence & tardiness at the daily/hourly rate · 13th month on the basic 25,945",
     save: "Save", saved: "Saved", markPaid: "Record as paid", paid: "Paid", draft: "Draft", unpay: "Undo paid", paidOn: "Paid on", paidVia: "Paid via", slip: "Payslip", print: "Print", printSimple: "Print simple (58mm)", printA4: "Print detail (A4)", printBatch: "Print all (6 per A4)", delete: "Delete", confirmDel: "Delete this?", yes: "Delete", cancel: "Cancel", no: "No", ok: "Yes", close: "Close",
     emp_add: "Add employee", emp_name: "Name", emp_pos: "Position", pos_waiter: "Waiter / Server", pos_kitchen: "Kitchen", pos_rider: "Rider", pos_other: "Other",
     emp_status: "Employment status", st_regular: "Regular", st_probationary: "Probationary", st_fixed: "Fixed-term", st_other: "Other", emp_hired: "Date hired", hired_title: "Date hired", hired_help: "Enter your first working day at Paltong exactly as in your contract.", hired_pay: "Your 13th month pay is paid as the amount confirmed by the Pay app. A wrong date can make the amount wrong, so enter it exactly.", hired_save: "Save", hired_need: "Pick a date", hired_bad: "Pick a date up to today", hired_q: "Is your date hired {d}? You cannot change it after saving.", hired_locked: "Already saved. If it is wrong, tell the manager.", hired_selfTag: "🔒 entered by staff {d}", hired_prevTag: "before {d}", emp_bday: "Birthday", emp_active: "Active", emp_note: "Note",
     emp_payType: "Pay type", pt_daily: "Daily", pt_monthly: "Monthly (OT-inclusive)",
-    led_add: "Add record", led_kind: "Kind", k_advance: "Advance", k_shortage: "Cash shortage", k_bonus: "Bonus (+)", k_other: "Other deduction", led_date: "Date", led_amount: "Amount", led_note: "Note", led_noteKo: "Note (Korean)", led_noteEn: "Note (English)", led_noteHelp: "Shown when the app or payslip is in English (falls back to the Korean note)",
+    led_add: "Add record", led_kind: "Kind", k_advance: "Advance", k_shortage: "Cash shortage", k_bonus: "Bonus (+)", k_retro: "Back pay (+)", k_other: "Other deduction", led_date: "Date", led_amount: "Amount", led_note: "Note", led_noteKo: "Note (Korean)", led_noteEn: "Note (English)", led_noteHelp: "Shown when the app or payslip is in English (falls back to the Korean note)",
     led_verified: "Investigated · responsibility established", led_auth: "Written authorization on file", led_applies: "→ applied to {p} payroll", led_deducted: "applied", led_pending: "pending", led_filter_all: "All",
     bonusHint: "Contract §6 highest-sales-day bonus = the period's top sales day × 2% ÷ staff who worked that day (button below computes it from the cash book + clock-ins) · kitchen new menu ₱500 (§5) · birthday incentive ₱500 (§3.4, 3 perfect months) · perfect month → 1 paid leave day (§3.2) as day type 'Paid leave'",
     topBonus: "Compute highest-sales-day bonus", topTitle: "Highest-sales-day bonus (contract §6)", topDay: "Highest-sales day", topSales: "Total sales", topPool: "Pool (2%)", topEach: "Each", topStaff: "On duty that day (from clock-ins) — untick to exclude", topSave: "Save as bonuses", topNone: "No cash book sales in this period", topDone: "Saved ₱{a} bonus for {n} staff (applied to the payroll of that period)", topExists: "A highest-sales-day bonus is already saved for this period",
@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30d",
+    ko: ["🧾 지난 급여에서 빠진 근무는 이제 명세서에 '소급 (지난 급여 누락분)'으로 따로 나와요 (보너스와 구분)."],
+    en: ["🧾 Shifts missed in an earlier payroll now show on your payslip as 'Back pay (missed in an earlier payroll)', separate from bonuses."] },
   { id: "2026-11-30b",
     ko: ["🗂 급여 기간: 1일 급여 = 전달 말일 ~ 14일 근무 · 16일 급여 = 15일 ~ 29일 근무.", "✅ 사장님이 타임카드를 올리고 앱 출퇴근과 맞으면 급여가 확정돼요 → 앱을 열면 바로 '급여명세서가 확정됐어요' 창이 떠요. 명세서와 타임카드 사진을 보고 '확인했어요'를 눌러 주세요."],
     en: ["🗂 Pay periods: the 1st-half pay = last day of the previous month to the 14th · the 2nd-half pay = the 15th to the 29th.", "✅ When the manager uploads your time card and it matches your app clock-ins, your payslip is finalized → a 'Your payslip is final' window opens in the app. Check the payslip and the time-card photo, then press 'I checked it'."] },
@@ -1409,7 +1412,7 @@ function renderStaffHome() {
     : pay13.length ? null : h("span", { class: "muted" }, t("noData")));
   const ledList = h("div", { class: "list", id: "my-ledger" }, v.ledger.length ? v.ledger.map(l => { const p = periodForDate(l.biz_date);
     return h("div", { class: "item" }, h("div", { class: "t" }, t("k_" + l.kind), " ", h("span", { class: "pill " + (l.deducted ? "paid" : "draft") }, l.deducted ? t("led_deducted") : t("led_pending"))),
-      h("div", { class: "s" }, l.biz_date, " ", t("led_applies").replace("{p}", periodLabel(p.start, p.end)), noteOf(l) ? ` · ${noteOf(l)}` : ""), h("div", { class: "m money " + (l.kind === "bonus" ? "pos" : "neg") }, (l.kind === "bonus" ? "+" : "−") + money(l.amount))); })
+      h("div", { class: "s" }, l.biz_date, " ", t("led_applies").replace("{p}", periodLabel(p.start, p.end)), noteOf(l) ? ` · ${noteOf(l)}` : ""), h("div", { class: "m money " + (PLUS_KINDS.has(l.kind) ? "pos" : "neg") }, (PLUS_KINDS.has(l.kind) ? "+" : "−") + money(l.amount))); })
     : h("span", { class: "muted" }, t("noData")));
   const mpvMine = new Set((v.sil_reqs || []).filter(r => r.status === "approved" && r.kind === "mpv").map(r => String(r.day)));
   const shifts = h("div", { id: "my-shifts" }, v.payrolls.length ? v.payrolls.map(p => h("details", { class: "card", style: "margin:0 0 8px" },
@@ -2675,13 +2678,13 @@ function myEstCard(emp, v) {
     monthlyBasic: +st.monthly_basic || 25945, otIncluded: st.monthly_ot_incl ?? 1 });
   // owner 2026-11-30 "확인 왜 안 떠": bonuses already recorded for this period (e.g. ☕ missed-break pay) are added to the estimate
   const inPer = d => { const q = periodForDate(d); return q.start === per.start; };
-  const bon = (v.ledger || []).filter(l => l.kind === "bonus" && !l.deducted && l.biz_date && inPer(l.biz_date));
+  const bon = (v.ledger || []).filter(l => PLUS_KINDS.has(l.kind) && !l.deducted && l.biz_date && inPer(l.biz_date));
   const bonSum = bon.reduce((a, l) => a + (+l.amount || 0), 0);
   return h("div", { class: "card", id: "my-est", style: "border:2px dashed var(--gold)" },
     h("div", { class: "row", style: "align-items:center;flex-wrap:wrap" },
       h("div", {}, h("h2", { style: "margin:0" }, t("myEst")), h("div", { class: "muted" }, periodLabel(per.start, per.end) + " · " + tf("myEstDays", { n: worked.length }))),
       h("span", { class: "sp" }), h("div", { class: "money", style: "font-size:26px;font-weight:800" }, "₱" + money(R.gross + bonSum))),
-    bon.length ? h("div", { style: "margin-top:6px;font-size:13px" }, ...bon.map(l => h("div", { class: "money pos" }, `+₱${money(l.amount)} · ${l.biz_date.slice(5)} ${noteOf(l) || t("k_bonus")}`))) : null,
+    bon.length ? h("div", { style: "margin-top:6px;font-size:13px" }, ...bon.map(l => h("div", { class: "money pos" }, `+₱${money(l.amount)} · ${l.biz_date.slice(5)} ${noteOf(l) || t("k_" + l.kind)}`))) : null,
     h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px" }, t("myEstNote")));
 }
 function staffCalcCard(emp, v) {
@@ -2897,6 +2900,7 @@ const monthly = P.pay_type === "monthly";
   const itemRow = (l, sign, cls) => row(`　· ${l.biz_date ? l.biz_date.slice(5).replace("-", "/") : ""} ${noteOf(l) || t("k_" + l.kind)}`, sign + money(l.amount), cls + " sub");
   const bonusItems = itemsOf("bonus");
   if (R.bonus) { row(t("bonus"), money(R.bonus)); bonusItems.forEach(l => itemRow(l, "+", "")); }
+  if (R.retro) { row(t("retro"), money(R.retro)); itemsOf("retro").forEach(l => itemRow(l, "+", "")); }
   if (R.incentive) row(t("incentive"), money(R.incentive));
   if (R.absentDed) row(tf("absentDed", { d: R.absentDays }), "−" + money(R.absentDed), "neg");
   if (R.late) row(`${t("lateDed")} (${R.lateMinutes}m)`, "−" + money(R.late), "neg");
@@ -3033,7 +3037,7 @@ async function loadPay(P) {
 function payOpts(P) {
   const sum = k => P.ledger.filter(l => l.kind === k && (k !== "shortage" || (l.verified && l.authorized))).reduce((a, l) => a + +l.amount, 0);
   const o = { scheme: schemeOf(S.employees.find(e => e.id === P.employee_id)), payType: P.pay_type, daily: P.daily_rate, monthly: P.monthly_rate, breakHrs: P.break_hours, allowancePerDay: P.allowance_per_day,
-    lateMinutes: P.late_minutes, incentive: P.incentive, bonus: sum("bonus"), advances: sum("advance"), shortage: sum("shortage"),
+    lateMinutes: P.late_minutes, incentive: P.incentive, bonus: sum("bonus"), retro: sum("retro"), advances: sum("advance"), shortage: sum("shortage"),
     otherDeduction: (+P.other_deduction || 0) + sum("other"), gov: P.gov, govShare: +P.gov.share === 1 ? (+P.half === 2 ? 1 : 0) : 0.5, hoursPerDay: +S.settings.hours_per_day || 10, latePenalty: S.settings.late_penalty !== false, monthlyBasic: +S.settings.monthly_basic || 25945, otIncluded: S.settings.monthly_ot_incl ?? 1 };
   return o;
 }
@@ -3146,7 +3150,7 @@ async function renderPay() {
   const ledList = h("div", { class: "list" });
   for (const l of P.ledger) ledList.append(h("div", { class: "item", onclick: () => ledgerForm(l, re) },
     h("div", { class: "t" }, t("k_" + l.kind), l.kind === "shortage" && !(l.verified && l.authorized) && h("span", { class: "pill draft", style: "margin-left:6px" }, t("notDeducted"))),
-    h("div", { class: "s" }, l.biz_date, noteOf(l) ? ` · ${noteOf(l)}` : ""), h("div", { class: "m money " + (l.kind === "bonus" ? "pos" : "neg") }, (l.kind === "bonus" ? "+" : "−") + money(l.amount))));
+    h("div", { class: "s" }, l.biz_date, noteOf(l) ? ` · ${noteOf(l)}` : ""), h("div", { class: "m money " + (PLUS_KINDS.has(l.kind) ? "pos" : "neg") }, (PLUS_KINDS.has(l.kind) ? "+" : "−") + money(l.amount))));
   // payment method stays editable for the owner even after the payroll is finalized or paid (figures don't change)
   async function savePayout() {
     if (!locked || !P.id || !P.result) return refresh();
@@ -3389,8 +3393,10 @@ async function topBonusSheet() {
   await calc();
 }
 /* ================= LEDGER ================= */
+// kinds added to pay (+); everything else is deducted. retro = 소급 (owner 2026-11-30)
+var PLUS_KINDS = new Set(["bonus", "retro"]);
 const LF = { employeeId: "", kind: "" };
-const KINDS = ["advance", "shortage", "bonus", "other"];
+const KINDS = ["advance", "shortage", "bonus", "retro", "other"];
 async function renderLedger() {
   const main = document.getElementById("main"); const owner = S.user?.role === "owner";
   const rows = await db.listLedger({ employeeId: LF.employeeId || undefined, kind: LF.kind || undefined });
@@ -3403,7 +3409,7 @@ async function renderLedger() {
       h("div", { class: "t" }, l.employees?.name, " · ", t("k_" + l.kind), " ", h("span", { class: "pill " + (l.payroll_id ? "paid" : "draft") }, l.payroll_id ? t("led_deducted") : t("led_pending")), l.self_req_at ? " " + t("adv_app") : "",
         l.kind === "advance" ? h("button", { class: "btn sm", type: "button", style: "margin-left:6px", onclick: ev => { ev.stopPropagation(); printAdvance(l, S.employees.find(e => e.id === l.employee_id) || { name: l.employees?.name }, sigOf(l.employee_id)); } }, "🖨 " + t("adv_print")) : null),
       h("div", { class: "s" }, l.biz_date, " ", tf("led_applies", { p: periodLabel(p.start, p.end) }), noteOf(l) ? ` · ${noteOf(l)}` : "", l.kind === "shortage" && !(l.verified && l.authorized) ? " · ⚠ " + t("notDeducted") : ""),
-      h("div", { class: "m money " + (l.kind === "bonus" ? "pos" : "neg") }, (l.kind === "bonus" ? "+" : "−") + money(l.amount))));
+      h("div", { class: "m money " + (PLUS_KINDS.has(l.kind) ? "pos" : "neg") }, (PLUS_KINDS.has(l.kind) ? "+" : "−") + money(l.amount))));
   }
   if (owner) main.append(...[await cashIssuesCard(), await bdayCard()].filter(Boolean));
   main.append(h("div", { class: "card" }, h("div", { class: "row" }, h("h2", {}, t("tab_ledger")), h("span", { class: "sp" }), owner && h("button", { class: "btn primary sm", onclick: () => ledgerForm({ employee_id: S.employees[0]?.id || "", kind: "advance", biz_date: today(), amount: "" }, () => render()) }, "+ " + t("led_add"))),

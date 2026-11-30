@@ -96,7 +96,7 @@ export function pagibigEmployee(monthly) {
  * computePayroll(days, opts)
  *  days: [{ date, shift, type, ot }]   ot = (paper) overtime hours written on the time card for that day
  *  opts: { scheme:'contract'|'paper', payType:'daily'|'monthly', daily, monthly, breakHrs, hoursPerDay (paper, 10), latePenalty (paper, true),
- *          allowancePerDay, lateMinutes, incentive, bonus, advances, shortage, otherDeduction,
+ *          allowancePerDay, lateMinutes, incentive, bonus, retro, advances, shortage, otherDeduction,
  *          gov:{sss,philhealth,pagibig, fixed:{sss,philhealth,pagibig} monthly}, govShare: 1|0.5 }
  */
 export function computePayroll(days, opts) {
@@ -153,8 +153,8 @@ export function computePayroll(days, opts) {
   const lateMinutes = Math.max(0, +opts.lateMinutes || 0);
   const late = lateMinutes * perMin;
   const penalty = latePenalty ? late : 0;                 // paper: 벌금 = same amount as the late deduction
-  const incentive = +opts.incentive || 0, bonus = +opts.bonus || 0;
-  const gross = basic + premium + otPay + ndPay + silPay + excusedPay + holidayOffPay + allowance + incentive + bonus - late - absentDed;
+  const incentive = +opts.incentive || 0, bonus = +opts.bonus || 0, retro = +opts.retro || 0;   // retro = 소급: pay missed in an earlier payroll (owner 2026-11-30)
+  const gross = basic + premium + otPay + ndPay + silPay + excusedPay + holidayOffPay + allowance + incentive + bonus + retro - late - absentDed;
 
   const monthly = isMonthly ? monthlyRate : daily * MONTHLY_FACTOR;
   const share = opts.govShare === 0.5 ? 0.5 : opts.govShare === 0 ? 0 : 1;   // 0 = not this payroll (monthly amount taken on the 30th)
@@ -172,7 +172,7 @@ export function computePayroll(days, opts) {
     scheme, payType, hourly: r2(hourly), dailyEquiv: r2(daily), perMinute: r2(perMin), monthly: r2(monthly), hoursPerDay: hpd,
     daysWorked, halfDays, hoursWorked: r2(hoursWorked), otHours: r2(otHours), ndHours: r2(ndHours), silDays, holidayOffDays, absentDays, lateMinutes, rows, mpvDays, mpvPay: r2(mpvPay), excusedDays, excusedPay: r2(excusedPay),
     basic: r2(basic), premium: r2(premium), otPay: r2(otPay), ndPay: r2(ndPay), silPay: r2(silPay), holidayOffPay: r2(holidayOffPay),
-    allowance: r2(allowance), absentDed: r2(absentDed), late: r2(late), penalty: r2(penalty), incentive: r2(incentive), bonus: r2(bonus), gross: r2(gross),
+    allowance: r2(allowance), absentDed: r2(absentDed), late: r2(late), penalty: r2(penalty), incentive: r2(incentive), bonus: r2(bonus), retro: r2(retro), gross: r2(gross),
     sss, philhealth, pagibig, advances: r2(advances), shortage: r2(shortage), otherDeduction: r2(otherDeduction),
     deductions: r2(deductions), net: Math.ceil(r2(gross - deductions)), // net paid in whole pesos, rounded up
     monthlyBasic: r2(monthlyBasic), builtInOt: r2(isMonthly ? (monthlyRate - monthlyBasic) / 2 : 0),
