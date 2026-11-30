@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30e",
+    ko: ["⏳ 출퇴근 사유가 사장님 승인 대기 중이면 홈 맨 위 '아직 확인 안 됐어요' 카드에 떠요. 승인되면 사라져요."],
+    en: ["⏳ If a clock-in/out reason is waiting for the manager's approval, it now shows at the top of Home in 'Not confirmed yet'. It disappears once decided."] },
   { id: "2026-11-30d",
     ko: ["🧾 지난 급여에서 빠진 근무는 이제 명세서에 '소급 (지난 급여 누락분)'으로 따로 나와요 (보너스와 구분)."],
     en: ["🧾 Shifts missed in an earlier payroll now show on your payslip as 'Back pay (missed in an earlier payroll)', separate from bonuses."] },
@@ -1976,12 +1979,20 @@ function askReason(kind, r, loc) {
 /* ---- staff: coworker I picked has not confirmed yet (owner 2026-11-14) ---- */
 function myWaitCard(v) {
   const list = (v.punches || []).filter(q => q.other && !q.other_ack_at && q.status === "pending" && ["cover", "relief", "errand"].includes(q.mode));
-  if (!list.length) return null;
-  return h("div", { class: "card", id: "my-wait", style: "border:2px solid var(--bad)" }, h("h2", {}, "⏳ " + evL("아직 확인 안 됐어요", "Not confirmed yet")),
+  // owner 2026-11-30: a clock-in/out reason waiting for the manager also shows here, so staff know it is not decided yet
+  const boss = (v.punches || []).filter(q => q.status === "pending" && !list.includes(q)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  if (!list.length && !boss.length) return null;
+  const reasonOf = q => String(q.reason || "").split(" · ")[lang === "ko" ? 1 : 0] || q.reason || "";
+  return h("div", { class: "card", id: "my-wait", style: "border:2px solid " + (list.length ? "var(--bad)" : "var(--gold)") }, h("h2", {}, "⏳ " + evL("아직 확인 안 됐어요", "Not confirmed yet")),
     ...list.map(q => h("div", { style: "margin-bottom:8px;line-height:1.5" },
       h("b", {}, `${fmtDT(q.at)} · ${q.kind === "in" ? evL("출근", "IN") : evL("퇴근", "OUT")}`), h("br"),
       evL(`${q.other}님이 아직 확인하지 않았어요. 확인이 안 되면 인정되지 않아요. ${q.other}님에게 앱에서 빨리 확인해 달라고 요청하세요.`,
-          `${q.other} has not confirmed yet. If it is not confirmed, it will not be accepted. Please ask ${q.other} to confirm it in the app soon.`))));
+          `${q.other} has not confirmed yet. If it is not confirmed, it will not be accepted. Please ask ${q.other} to confirm it in the app soon.`))),
+    ...boss.map(q => h("div", { style: "margin-bottom:8px;line-height:1.5" },
+      h("b", {}, `${fmtDT(q.at)} · ${q.kind === "in" ? evL("출근", "IN") : evL("퇴근", "OUT")}`), " ", h("span", { class: "pill draft" }, evL("사장님 승인 대기", "Waiting for manager")), h("br"),
+      reasonOf(q) ? h("span", { class: "muted" }, evL("사유: ", "Reason: ") + reasonOf(q)) : null, reasonOf(q) ? h("br") : null,
+      evL("사장님이 아직 승인하지 않았어요. 승인 전에는 이 사유가 급여에 반영되지 않고, 급여 확정도 늦어질 수 있어요. 필요하면 사장님께 확인해 달라고 말씀하세요.",
+          "The manager has not approved this yet. Until it is approved, this reason is not reflected in your pay and your payslip may be delayed. Ask the manager to check it if needed."))));
 }
 // owner 2026-11-20: unanswered ones go to the very top of the screen (every tab); answered ones stay lower as history
 function mentionsCard(v, open) {
