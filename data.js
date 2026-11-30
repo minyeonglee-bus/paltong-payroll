@@ -301,3 +301,6 @@ export async function saveTimecard(employeeId, start, photos, appDays) {
 export async function deleteTimecard(employeeId, start) { must(await sb.from("pr_timecards").delete().eq("employee_id", employeeId).eq("period_start", start)); }
 export async function okTimecards(starts) { return must(await sb.from("pr_timecards").select("employee_id, period_start, status").in("period_start", starts)); }
 export async function empTimecards(no, pin, start) { if (PREVIEW) return { ok: true, photos: [] }; return must(await sb.rpc("pr_emp_timecards", { p_no: String(no).trim(), p_pin: String(pin), p_start: start })); }
+// 💱 잔돈 교환 확인 (2026-11-30)
+export async function empExchanges(no, pin) { if (PREVIEW) return { ok: true, rows: [] }; return must(await sb.rpc("pr_emp_exchanges", { p_no: String(no).trim(), p_pin: String(pin) })); }
+export async function empExchangeAnswer(no, pin, id, amount, none) { return must(await sb.rpc("pr_emp_exchange_answer", { p_no: String(no).trim(), p_pin: String(pin), p_id: id, p_amount: amount, p_none: !!none })); }

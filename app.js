@@ -720,6 +720,11 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30e",
+    ko: ["💵 캐시북 현금 세기: 이제 장부 금액이 안 보여요. 지폐·동전을 전부 센 뒤 [장부와 맞는지 확인]을 누르세요. 2번 틀리면 사장님께 알림이 가요.",
+      "💱 ₱100 이하 잔돈이 ₱1,000보다 적으면 잔돈을 바꾸고 바꿔 준 직원을 골라야 해요. 그 직원에게 \"얼마 바꿨나요?\" 질문이 와요. 뒤로 가면 IR이 발행돼요."],
+    en: ["💵 Cashbook cash count: the book amount is now hidden. Count every bill and coin, then tap [Check with the book]. If it is wrong twice, the owner is told.",
+      "💱 If bills and coins of ₱100 and below are less than ₱1,000, get change and pick the employee who gave it. That employee is asked \"How much did you change?\". Going back sends you an IR."] },
   { id: "2026-11-30d",
     ko: ["🧾 지난 급여에서 빠진 근무는 이제 명세서에 '소급 (지난 급여 누락분)'으로 따로 나와요 (보너스와 구분)."],
     en: ["🧾 Shifts missed in an earlier payroll now show on your payslip as 'Back pay (missed in an earlier payroll)', separate from bonuses."] },
@@ -1505,7 +1510,8 @@ function renderStaffHome() {
     const eq = async () => { if (await equipReminder()) EMP.afterEquip = () => whatsNewSheet(false); else whatsNewSheet(false); };
     const rest = async () => { if (await warnReminder()) EMP.afterWarn = () => { renderStaffHome(); eq(); }; else eq(); };
     const notices = () => checkNotices().then(shown => { if (shown) EMP.afterNotice = rest; else rest(); });
-    if (!noPay && !EMP.preview && finals.some(p => !p.ack_at)) finalPopup(finals.filter(p => !p.ack_at), openSlip, notices); else notices();
+    const begin = () => { if (!noPay && !EMP.preview && finals.some(p => !p.ack_at)) finalPopup(finals.filter(p => !p.ack_at), openSlip, notices); else notices(); };
+    exchangeReminder(begin).then(shown => { if (!shown) begin(); });   // 💱 잔돈 교환 질문이 먼저
     setTimeout(empPushCheck, 1200); }   // asks once per app open, after the other popups
 }
 const addD = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
@@ -2357,6 +2363,34 @@ function warnSheet(w, emp, sig, done) {
     ex, !canExplain && !w.explain ? h("small", { class: "muted" }, warnErr("warn_late")) : null,
     h("div", { class: "row", style: "margin-top:10px;gap:8px" }, later, w.ack_at && !canExplain ? null : go),
     must ? null : h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn sm ghost", type: "button", onclick: () => docSheet(warnDoc(w, emp, sig, EMP.warn), warnDocName(w, emp)) }, "🖨 " + t("print")))], { lock: true });
+}
+// 💱 잔돈 바꿔 준 직원: "얼마 바꿨나요?" — 캐시북에서 거스름돈이 부족하면 세는 직원이 바꿔 준 사람을 골라요 (사장님 2026-11-30)
+async function exchangeReminder(after) {
+  if (EMP.preview || !EMP.pin || EMP.exchOpen) return false;
+  let rows = [];
+  try { const r = await db.empExchanges(EMP.no, EMP.pin); rows = r?.ok ? r.rows || [] : []; } catch { return false; }
+  if (!rows.length || document.getElementById("sheetRoot")?.children.length) return false;
+  EMP.exchOpen = true;
+  const next = i => { if (i >= rows.length) { EMP.exchOpen = false; after?.(); return; } exchangeSheet(rows[i], () => next(i + 1)); };
+  next(0); return true;
+}
+function exchangeSheet(x, done) {
+  const stg = x.stage === "final" ? evL("마감", "close") : evL("중간마감", "mid-close");
+  const amt = h("input", { id: "ex-amt", inputmode: "numeric", placeholder: "₱", style: "font-size:18px;padding:10px;width:100%" });
+  const send = async none => {
+    const v = +String(amt.value).replace(/[^\d.]/g, "");
+    if (!none && !(v > 0)) return toast(evL("바꿔 준 금액을 적어 주세요", "Enter the amount you changed"));
+    try { const r = await db.empExchangeAnswer(EMP.no, EMP.pin, x.id, none ? null : v, none);
+      if (!r.ok && r.err !== "noData") throw new Error(r.err);
+      close(); toast(evL("보냈어요", "Sent")); done(); } catch (e) { toast(errMsg(e)); } };
+  const close = sheet([h("h3", {}, "💱 " + evL("잔돈 바꿔 줬나요?", "Did you give change?")),
+    h("p", {}, evL(`${x.counter || "직원"}님이 방금 캐시북 서랍 잔돈을 당신이 바꿔 줬다고 했어요 (${absDayL(String(x.biz_date))} ${stg}). 얼마를 바꿔 줬나요?`,
+      `${x.counter || "A staff member"} says you just gave change for the cash drawer (${absDayL(String(x.biz_date))} ${stg}). How much did you change?`)),
+    field(evL("바꿔 준 금액", "Amount you changed"), amt),
+    h("div", { class: "row", style: "gap:8px;margin-top:10px" },
+      h("button", { class: "btn", type: "button", id: "ex-none", onclick: () => send(true) }, evL("안 바꿔 줬어요", "I did not give change")),
+      h("span", { class: "sp" }),
+      h("button", { class: "btn primary", type: "button", id: "ex-send", onclick: () => send(false) }, evL("보내기", "Send")))], { lock: true });
 }
 // app open: unsigned warnings pop up one by one (before the repair check / what's new)
 async function warnReminder() {
@@ -4103,6 +4137,7 @@ async function checkUpdate() {
   if (updSafe()) location.reload();
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && EMP.data && EMP.pin && !EMP.preview && EMP.newShown) exchangeReminder(); });   // 💱 푸시 누르고 들어왔을 때
 setInterval(() => { if (updWaiting || document.visibilityState === "visible") checkUpdate(); }, 5 * 60000);
 document.addEventListener("focusout", () => { if (updWaiting) setTimeout(checkUpdate, 1500); });
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); A2H = e; showA2H(); });
