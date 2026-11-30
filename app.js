@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-11-30f",
+    ko: ["⛔ 정직 날은 스케줄에 '정직'으로 표시돼요."],
+    en: ["⛔ Suspension days now show as 'Suspended' in the schedule."] },
   { id: "2026-11-30e",
     ko: ["⏳ 출퇴근 사유가 사장님 승인 대기 중이면 홈 맨 위 '아직 확인 안 됐어요' 카드에 떠요. 승인되면 사라져요."],
     en: ["⏳ If a clock-in/out reason is waiting for the manager's approval, it now shows at the top of Home in 'Not confirmed yet'. It disappears once decided."] },
@@ -1512,7 +1515,10 @@ function renderStaffHome() {
     setTimeout(empPushCheck, 1200); }   // asks once per app open, after the other popups
 }
 const addD = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
-const planLabel = (v, req, mpv) => v === "off" ? (req ? "Off(R)" : t("off")) : v === "sil" ? (mpv ? "MPV" : "SIL") : SHIFT_LABEL(v);   // mpv = approved monthly paid vacation (stored as sil, owner 11/17)   // req = approved day-off request (owner 11/6)
+// owner 2026-11-30: 7-day suspension days (supabase/pr_suspend.sql → approved 'off' rows with note 'pr_suspend') show as 정직
+const isSusp = r => r && (r.note === "pr_suspend" || /^Suspension/.test(r.reason || ""));
+const lvName = r => isSusp(r) ? "⛔ " + evL("정직", "Suspension") : t("k_lv_" + lvKind(r));
+const planLabel = (v, req, mpv, susp) => v === "off" ? (susp ? "⛔ " + evL("정직", "Suspended") : req ? "Off(R)" : t("off")) : v === "sil" ? (mpv ? "MPV" : "SIL") : SHIFT_LABEL(v);   // mpv = approved monthly paid vacation (stored as sil, owner 11/17)   // req = approved day-off request (owner 11/6)
 /* ---- staff: Cash Book plan for the next two weeks + own clock-ins ---- */
 function mySchedCard(v, emp) {
   const lo = addD(today(), -1), hi = addD(today(), 14);
@@ -1520,9 +1526,10 @@ function mySchedCard(v, emp) {
   const by = pairPunches((v.punches || []).map(q => ({ kind: q.kind, at: q.at })));
   const todayS = today();
   const reqOff = new Set((v.sil_reqs || []).filter(r => r.status === "approved" && r.kind === "off").map(r => String(r.day)));
+  const suspSet = new Set((v.sil_reqs || []).filter(r => r.status === "approved" && r.kind === "off" && isSusp(r)).map(r => String(r.day)));
   const mpvSet = new Set((v.sil_reqs || []).filter(r => r.status === "approved" && r.kind === "mpv").map(r => String(r.day)));
   const rows = plan.map(r => h("tr", { class: r.day === todayS ? "today" : "" }, h("td", {}, r.day.slice(5) + " " + t("dow")[new Date(r.day + "T00:00:00").getDay()] + (r.day === todayS ? " · " + t("sched_today") : "")),
-    h("td", { class: r.shift === "off" && reqOff.has(r.day) ? "reqoff" : "" }, planLabel(r.shift, reqOff.has(r.day), mpvSet.has(r.day))), h("td", { class: "muted" }, by[r.day]?.shift ? by[r.day].shift.replace("-", "–") : by[r.day]?.in ? fmtT(by[r.day].in) + "–?" : "")));
+    h("td", { class: r.shift === "off" && suspSet.has(r.day) ? "susp" : r.shift === "off" && reqOff.has(r.day) ? "reqoff" : "" }, planLabel(r.shift, reqOff.has(r.day), mpvSet.has(r.day), suspSet.has(r.day))), h("td", { class: "muted" }, by[r.day]?.shift ? by[r.day].shift.replace("-", "–") : by[r.day]?.in ? fmtT(by[r.day].in) + "–?" : "")));
   return h("div", { class: "card" }, h("h2", {}, t("mySched")), h("small", { class: "muted" }, t("mySchedHelp")),
     rows.length ? h("div", { class: "tbl" }, h("table", {}, h("tr", {}, h("th", {}, t("month")), h("th", {}, t("roster")), h("th", {}, t("clock"))), ...rows)) : h("span", { class: "muted" }, t("noData")));
 }
@@ -1802,7 +1809,7 @@ function silReqBox(v, n) {
     groups.length ? h("div", { style: "margin-top:10px" }, h("div", { class: "muted", style: "font-size:13px" }, t("sr_list")), h("div", { class: "list" }, groups.map(g => {
       const r = g[0], pend = g.some(z => z.status === "pending"), st = pend ? "pending" : r.status;
       return h("div", { class: "item" },
-        h("div", { class: "t" }, h("b", {}, t("k_lv_" + lvKind(r))), " · ", lvRange(g.map(z => String(z.day))), g.length > 1 ? ` (${g.length})` : "", " ", pill(st)),
+        h("div", { class: "t" }, h("b", {}, lvName(r)), " · ", lvRange(g.map(z => String(z.day))), g.length > 1 ? ` (${g.length})` : "", " ", pill(st)),
         h("div", { class: "s" }, [r.reason, r.note].filter(Boolean).join(" · ")),
         pend ? h("button", { class: "btn sm ghost", type: "button", onclick: async () => { try {
           const x2 = r.grp ? await db.empLeaveCancel(EMP.no, EMP.pin, r.grp) : await db.empSilCancel(EMP.no, EMP.pin, r.id); if (!x2.ok) throw new Error(x2.err);
@@ -2013,7 +2020,7 @@ async function silReqCard() {
     const plans = [...new Set(g.map(z => z.plan ? planLabel(z.plan) : "—"))].join(", ");
     return h("div", { class: "item", style: "display:block" + (warn.length ? ";border-left:3px solid var(--gold);padding-left:8px" : "") },
       h("div", { class: "row", style: "align-items:center;flex-wrap:wrap;gap:6px" }, h("b", {}, r.name),
-        h("span", { class: "pill " + (k === "off" ? "draft" : "paid") }, t("k_lv_" + k)), h("span", {}, lvRange(g.map(z => String(z.day))) + (g.length > 1 ? ` (${g.length})` : "")),
+        h("span", { class: "pill " + (isSusp(r) ? "late" : k === "off" ? "draft" : "paid") }, lvName(r)), h("span", {}, lvRange(g.map(z => String(z.day))) + (g.length > 1 ? ` (${g.length})` : "")),
         h("span", { class: "pill " + (st === "approved" ? "paid" : st === "rejected" ? "late" : "draft") }, t("st_" + st)), h("span", { class: "sp" }),
         pend ? h("button", { class: "btn sm primary", onclick: () => decide(g, true) }, t("rv_ok")) : null,
         pend ? h("button", { class: "btn sm", onclick: () => decide(g, false) }, t("rv_no")) : null),
@@ -3266,7 +3273,7 @@ async function renderSched() {
   eventAdminCard().then(c => { if (c) evSlot.append(c); });
   try {
     const [punches, plan, reqKeys, mpvKeys] = await Promise.all([db.listPunchesAll(p.start, p.end), db.cashbookShifts(p.start, p.end), db.reqOffDays(p.start, p.end), db.reqMpvDays(p.start, p.end)]);
-    const reqOff = new Set(reqKeys), mpvSet = new Set(mpvKeys);
+    const reqOff = new Set(reqKeys), mpvSet = new Set(mpvKeys), suspKeys = new Set(await db.reqSuspDays(p.start, p.end));
     const dates = datesBetween(p.start, p.end); const todayS = today();
     const byEmp = {}; for (const q of punches) (byEmp[q.employee_id] = byEmp[q.employee_id] || []).push({ id: q.id, kind: q.kind, at: q.punched_at, source: q.source, status: q.status, mode: q.mode });
     const owner = S.user?.role === "owner";
@@ -3284,7 +3291,7 @@ async function renderSched() {
           const act = a ? (a.shift ? paid.replace("-", "–") + (a.pending ? " ⏳" : "") : (a.in ? fmtT(a.in) + "–?" : "?–" + fmtT(a.out))) : "";
           const real = a?.shift && paid !== a.shift ? t("sched_real") + " " + a.shift.replace("-", "–") : "";
           const raw = (byEmp[e.id] || []).filter(q => { const dt = new Date(q.at); const ds = fmtDate(dt); return ds === d || (ds === addDays(d, 1) && dt.getHours() < 12); });
-          return h("td", { class: (a && a.incomplete ? "inc " : "") + (!a && (!pl || pl === "off" || pl === "sil") ? "off" : "") + (owner ? " edit" : ""), title: owner ? t("sched_tap") : "", onclick: owner ? () => punchDaySheet(e, d, raw) : null }, h("div", { class: "act" }, act || (pl && pl !== "off" && pl !== "sil" ? "" : t("sched_none"))), real ? h("div", { class: "real" }, real) : null, pl ? (() => { const rq = pl === "off" && reqOff.has(e.name.trim().toLowerCase() + "|" + d); return h("div", { class: "pl" + (rq ? " reqoff" : "") }, planLabel(pl, rq, pl === "sil" && mpvSet.has(e.name.trim().toLowerCase() + "|" + d))); })() : null);
+          return h("td", { class: (a && a.incomplete ? "inc " : "") + (!a && (!pl || pl === "off" || pl === "sil") ? "off" : "") + (owner ? " edit" : ""), title: owner ? t("sched_tap") : "", onclick: owner ? () => punchDaySheet(e, d, raw) : null }, h("div", { class: "act" }, act || (pl && pl !== "off" && pl !== "sil" ? "" : t("sched_none"))), real ? h("div", { class: "real" }, real) : null, pl ? (() => { const key = e.name.trim().toLowerCase() + "|" + d, rq = pl === "off" && reqOff.has(key), sp = pl === "off" && suspKeys.has(key); return h("div", { class: "pl" + (sp ? " susp" : rq ? " reqoff" : "") }, planLabel(pl, rq, pl === "sil" && mpvSet.has(key), sp)); })() : null);
         }))]; }));
     card.append(h("div", { class: "tbl" }, tbl));
   } catch (e) { card.append(h("p", { class: "err" }, errMsg(e))); }

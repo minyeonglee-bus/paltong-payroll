@@ -136,6 +136,12 @@ export async function reqMpvDays(from, to, employeeId) {
   const r = await q; if (r.error) return [];
   return (r.data || []).filter(x => x.pr_employees).map(x => String(x.pr_employees.name).trim().toLowerCase() + "|" + x.day);
 }
+// 정직 날 (supabase/pr_suspend.sql: approved 'off' + note 'pr_suspend') — 스케줄에 "정직"으로 (사장님 11/30)
+export async function reqSuspDays(from, to) {
+  const r = await sb.from("pr_sil_req").select("day, pr_employees(name)").eq("status", "approved").eq("kind", "off").eq("note", "pr_suspend").gte("day", from).lte("day", to);
+  if (r.error) return [];
+  return (r.data || []).filter(x => x.pr_employees).map(x => String(x.pr_employees.name).trim().toLowerCase() + "|" + x.day);
+}
 export async function reqOffDays(from, to) {
   const r = await sb.from("pr_sil_req").select("day, pr_employees(name)").eq("status", "approved").eq("kind", "off").gte("day", from).lte("day", to);
   if (r.error) return [];
