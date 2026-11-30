@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-01",
+    ko: ["☕ 쉬는 시간 규칙 변경: 손님 없는 시간이 30분 이상 이어졌을 때만 \"쉴 수 있었는데 안 쉼\"으로 봐요 (전엔 10분). 그때 안 쉰 휴게는 따로 지급하지 않고, 휴게 규칙을 안 지킨 것으로 사유서(IR)가 와요. 손님이 계속 있어서 못 쉰 휴게는 지금처럼 지급돼요."],
+    en: ["☕ Break rule update: only a quiet time with no customers of 30 minutes or more counts as \"could have rested but did not\" (before: 10 minutes). Break time not taken then is not paid as extra, and an IR comes for not following the break rule. Break time you could not take because customers were there the whole time is still paid."] },
   { id: "2026-11-30e",
     ko: ["💵 캐시북 현금 세기: 이제 장부 금액이 안 보여요. 지폐·동전을 전부 센 뒤 [장부와 맞는지 확인]을 누르세요. 2번 틀리면 사장님께 알림이 가요.",
       "💱 ₱100 이하 잔돈이 ₱1,000보다 적으면 잔돈을 바꾸고 바꿔 준 직원을 골라야 해요. 그 직원에게 \"얼마 바꿨나요?\" 질문이 와요. 뒤로 가면 IR이 발행돼요."],
@@ -1006,7 +1009,7 @@ const NOTICES = [
   // owner 2026-11-26 04:06: all staff — no breaks / personal phone while customers are in the store (→ IR from now on).
   // Came from 11/26 03:24–03:29 (Lilian on break with many customers, did not follow instructions → IR).
   // 04:10–04:13: + ☕ break start/end in the app, checked against customer time (supabase/pr_breaks.sql), from 11/26 morning;
-  // meal break not possible because of customers → paid · not rested although no customers → dishonesty → explanation letter.
+  // meal break not possible because of customers → paid · not rested although no customers (30+ min quiet, owner 2026-12-01) → break rule not followed → explanation letter (record only).
   { id: "2026-11-26-break", title: { en: "Break Time Rules (from Nov 26, morning)", ko: "쉬는 시간 규칙 (11/26 오전부터)" },
     en: [
       "These rules start on November 26, 2026 (morning).",
@@ -1016,10 +1019,10 @@ const NOTICES = [
       "☕ Every time you rest, press 'Break start' in the app (Clock in / out), and 'Break end' when you come back. You can only do this while clocked in. You may split your rest into several short breaks — the total for the shift is 1 hour.",
       "When your total break passes 1 hour, the app alerts you (sound / vibration / notification) every minute until you press 'Break end'.",
       "'I forgot to press it' is not an excuse. Not pressing Break end (it then counts until you clock out) or resting without pressing Break start is carelessness, and an IR (explanation letter) request is sent automatically.",
-      "Your break times are checked automatically against the times when there are customers (dine-in tables) and orders (delivery / pickup being made) in the order app.",
+      "Your break times are checked automatically against the times when there are dine-in customers (tables open) in the order app.",
       "Taking a break while there are customers is subject to an IR (Incident Report). If you press 'Break start' while there are customers, the app warns you first. If your break overlaps customers / orders for 5 minutes or more, an IR request is sent to you AUTOMATICALLY.",
       "If customers were there the whole time and you really could not take your meal break, the break time you could not take is added to your pay.",
-      "If there was time with no customers but you did not rest on purpose (to be paid for the break), that time is NOT paid. It is treated as dishonesty / deception, and an IR (explanation letter) request is sent to you AUTOMATICALLY after you clock out.",
+      "If there was a quiet time with no customers (30 minutes or more) but you did not take your break, that break time is not paid as extra. This is a break rule not followed, and an IR (explanation letter) request is sent to you automatically after you clock out.",
       "Customers are not here all day — every day there are always two or three hours with no customers. Please take your rest at those times, not when customers are here."],
     ko: [
       "이 규칙은 2026년 11월 26일 오전부터 시행해요.",
@@ -1029,10 +1032,10 @@ const NOTICES = [
       "☕ 쉴 때마다 앱(출퇴근 화면)에서 '쉬는 시간 시작'을 누르고, 돌아오면 '쉬는 시간 끝'을 누르세요. 출근 중일 때만 누를 수 있어요. 나눠서 여러 번 쉬어도 돼요 (퐁당퐁당) — 한 근무 합계 1시간이에요.",
       "쉬는 시간 합계가 1시간을 넘으면 '쉬는 시간 끝'을 누를 때까지 앱이 1분마다 알림(소리·진동·푸시)을 보내요.",
       "'깜박하고 안 눌렀다'는 변명이 안 돼요. '끝'을 안 누르면(퇴근할 때까지 쉰 것으로 기록) 또는 '시작'을 안 누르고 쉬면, 왜 신경 쓰지 않았는지 부주의로 보고 사유서(IR) 요청이 자동으로 와요.",
-      "쉬는 시간은 주문 앱의 손님(홀 테이블)·주문(배달·포장 만드는 중) 시간과 자동으로 대조해요.",
+      "쉬는 시간은 주문 앱의 홀 손님(테이블 열림) 시간과 자동으로 대조해요.",
       "손님이 있을 때 쉬면 IR(경위서) 대상이에요. 손님이 있을 때 '쉬는 시간 시작'을 누르면 앱이 먼저 경고해요. 쉬는 시간이 손님·주문 시간과 5분 이상 겹치면 IR 요청이 자동으로 와요.",
       "손님이 계속 있어서 정말 식사 휴게를 못 쉬었으면, 못 쉰 시간만큼 급여에 포함돼요.",
-      "손님이 없는 시간이 있었는데 일부러 안 쉬었으면 (휴게 시간도 돈을 받으려고), 그 시간은 지급하지 않아요. 거짓말·기만으로 보고, 퇴근 후 사유서(IR) 요청이 자동으로 와요.",
+      "손님이 없는 시간(30분 이상)이 있었는데 쉬지 않았으면, 그 휴게 시간은 따로 지급하지 않아요. 휴게 규칙을 안 지킨 것으로 보고, 퇴근 후 사유서(IR) 요청이 자동으로 와요.",
       "손님이 하루 종일 있는 것도 아니고, 하루에 두세 시간은 꼭 손님이 없는 시간이 있어요. 쉬는 건 그때 하고, 손님이 있을 때는 일해 주세요."] },
   // owner 2026-11-20: staff who keep refusing government contributions. Agree → signed waiver (print). Disagree → "hand in your documents".
   // owner 2026-11-20 22:45: only two choices — agree, or "I will hand in my documents and register" (counted as not agreeing).
@@ -2431,8 +2434,8 @@ async function breakAdminCard() {
   const dayOf = x => { const d = new Date(x); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const bad = R.breaks.filter(b => b.cust_min > 0), lies = R.days.filter(d => d.deceit_min >= 10), paid = R.days.filter(d => d.paid_min > 0);
   card.append(h("h2", {}, "☕ " + evL("쉬는 시간 · 손님 시간 대조", "Breaks vs customer time")),
-    h("small", { class: "muted", style: "display:block;margin-bottom:8px" }, evL("11/26부터 · 손님 = 홀 테이블 열림 + 배달·포장 주문 만드는 중 (주문 앱). 손님 있을 때 5분 이상 휴식 → IR 자동 요청 · 손님 없는데 휴게 안 씀(10분 이상) → 미지급 + IR 자동 요청 · 손님 때문에 못 씀 → 보너스로 자동 지급 (취소하려면 보너스 줄 삭제). 잘못 나간 IR은 경고 카드에서 무효. 지난 14일.",
-      "From 11/26 · customers = dine-in tables open + delivery/pickup orders being made. Break with customers 5+ min → IR sent automatically · no break although no customers (10+ min) → not paid + IR sent automatically · not possible because of customers → paid automatically as a bonus line. Void a wrong IR on the Warnings card. Last 14 days.")));
+    h("small", { class: "muted", style: "display:block;margin-bottom:8px" }, evL("11/26부터 · 손님 = 홀 테이블 열림 (주문 앱, 11/27부터 배달·포장 제외). 손님 있을 때 5분 이상 휴식 → IR 자동 요청 · 손님 없는 시간(30분 이상 이어진 것만, 12/1부터)에 휴게 안 씀 → 추가 지급 없음 + IR 자동 요청(휴게 규칙 미준수 · 경고·정직 자동 대상 아님) · 손님 때문에 못 씀 → 보너스로 자동 지급 (취소하려면 보너스 줄 삭제). 잘못 나간 IR은 경고 카드에서 무효. 지난 14일.",
+      "From 11/26 · customers = dine-in tables open (order app; delivery/pickup excluded from 11/27). Break with customers 5+ min → IR sent automatically · no break during quiet time (stretches of 30+ min only, from 12/1) → not paid as extra + IR sent automatically (break rule not followed · not used for automatic warnings/suspension) · not possible because of customers → paid automatically as a bonus line. Void a wrong IR on the Warnings card. Last 14 days.")));
   const sec = (title, rows, f) => rows.length ? h("div", { style: "margin-top:8px" }, h("b", {}, title), h("div", { class: "list" }, rows.map(f))) : null;
   card.append(
     sec(evL("⚠️ 손님 있을 때 휴식 (IR 대상)", "⚠️ Break while customers (IR)"), bad, b => h("div", { class: "item" },
@@ -2444,7 +2447,7 @@ async function breakAdminCard() {
       h("div", { class: "t" }, `${d.name} · ${md(d.in_at)} ${hm(d.in_at)}–${hm(d.out_at)}`, h("span", { class: "pill late", style: "margin-left:6px" }, evL(`${d.deceit_min}분 안 쉼`, `${d.deceit_min} min`))),
       h("div", { class: "s" }, evL(`휴게 ${d.taken_min}/${d.need_min}분 · 손님 없는 시간 ${d.free_min}분`, `break ${d.taken_min}/${d.need_min} min · no-customer time ${d.free_min} min`)),
       d.ir_id ? h("span", { class: "pill draft" }, evL("📝 IR 자동 요청됨", "📝 IR sent automatically")) : h("button", { class: "btn sm", type: "button", onclick: () => askIR(d.employee_id, d.name, dayOf(d.in_at),
-        `Meal break not taken although there were no customers — shift ${md(d.in_at)} ${hm(d.in_at)}–${hm(d.out_at)}: break taken ${d.taken_min} of ${d.need_min} min, while there were ${d.free_min} min with no customers / orders.\nRule (from Nov 26): rest when there are no customers. Not resting on purpose to be paid for the break is treated as dishonesty — these ${d.deceit_min} min are not paid.\n\nPlease write: why you did not take your break when there were no customers, and what you will do from now on.`) }, "📝 IR"))),
+        `Break rule not followed — meal break not taken while there were no customers — shift ${md(d.in_at)} ${hm(d.in_at)}–${hm(d.out_at)}: break taken ${d.taken_min} of ${d.need_min} min, while there were ${d.free_min} min with no dine-in customers (quiet stretches of 30 min or more).\nRule (from Nov 26): take your break when there are no customers. Break time you could have taken but did not is not paid as extra (${d.deceit_min} min).\n\nPlease write: why you did not take your break when there were no customers, and what you will do from now on.`) }, "📝 IR"))),
     sec(evL("💰 손님 때문에 못 쉰 휴게 (급여 포함)", "💰 Break not possible because of customers (paid)"), paid, d => h("div", { class: "item" },
       h("div", { class: "t" }, `${d.name} · ${md(d.in_at)}`), h("div", { class: "s" }, evL(`휴게 ${d.taken_min}/${d.need_min}분 · ${d.paid_min}분 지급`, `break ${d.taken_min}/${d.need_min} · ${d.paid_min} min paid`)),
       h("div", { class: "m money pos" }, "+" + money(d.amount)))),
