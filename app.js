@@ -253,7 +253,7 @@ async function staffSignIn(no, pin) {
   } catch (e) { if (auto) return renderStaffLogin(null, no); renderStaffLogin(String(e.message || e), no); }
 }
 async function staffLogout() {
-  const pin = EMP.pin; EMP.pin = ""; EMP.data = null; saveTok(""); EMP.notices = null; EMP.noticeLater = {}; EMP.newShown = false; EMP.newsIds = null; EMP.newsSeen = null; EMP.warn = null; EMP.warnErr = false; EMP.abs = null; EMP.fold = {}; EMP.brk = undefined; document.getElementById("break-float")?.remove();
+  const pin = EMP.pin; EMP.pin = ""; EMP.data = null; saveTok(""); EMP.notices = null; EMP.noticeLater = {}; EMP.newShown = false; EMP.newsIds = null; EMP.newsSeen = null; EMP.warn = null; EMP.warnErr = false; EMP.tcs = undefined; EMP.abs = null; EMP.fold = {}; EMP.brk = undefined; document.getElementById("break-float")?.remove();
   if (pin.startsWith("tok:")) try { await db.empLogout(EMP.no, pin); } catch {}
   renderStaffLogin();
 }
@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-01b",
+    ko: ["🗂 타임카드 직접 올리기: 급여 기간이 끝나면 급여 탭에 [🗂 타임카드 올리기]가 나와요. 타임카드 사진을 올리면 앱 출퇴근 기록과 대조하고, 맞으면 급여가 확정돼서 알림이 와요. 다른 날이 있으면 사장님이 확인해요."],
+    en: ["🗂 Upload your own time card: when a pay period ends, [🗂 Upload your time card] shows in the Payroll tab. Upload a photo of your time card — it is checked against your app clock-ins. If it matches, your payslip becomes final and you get a notice. If some days differ, the manager checks them."] },
   { id: "2026-12-01",
     ko: ["☕ 쉬는 시간 규칙 변경: 손님 없는 시간이 30분 이상 이어졌을 때만 \"쉴 수 있었는데 안 쉼\"으로 봐요 (전엔 10분). 그때 안 쉰 휴게는 따로 지급하지 않고, 휴게 규칙을 안 지킨 것으로 사유서(IR)가 와요. 손님이 계속 있어서 못 쉰 휴게는 지금처럼 지급돼요."],
     en: ["☕ Break rule update: only a quiet time with no customers of 30 minutes or more counts as \"could have rested but did not\" (before: 10 minutes). Break time not taken then is not paid as extra, and an IR comes for not following the break rule. Break time you could not take because customers were there the whole time is still paid."] },
@@ -1386,6 +1389,52 @@ async function myCardPhotos(p) {
   try { const r = await db.empTimecards(EMP.no, EMP.pin, p.period_start); if (!r.ok) throw new Error(pinErr(r.err, "noData"));
     photoView(r.photos, `🗂 ${evL("타임카드", "Time card")} · ${periodLabel(p.period_start, p.period_end)}`); } catch (e) { toast(errMsg(e)); }
 }
+/* staff: 🗂 upload own time card (owner 2026-12-01 "직원들이 알아서 업로드 > 확인하고 자동 업데이트 후 확정") — supabase/pr_timecard_staff.sql.
+   Periods whose last paid day has come (night shift ends next morning) and whose payslip is not final yet. Claude's scheduled check compares
+   the photo with the app clock-ins → 'ok' → finalized when the owner opens the app. Cards the owner gave Claude in chat (💬) are locked. */
+function myTcPers(v) {
+  const now = today(), cur = periodForDate(now), prev = periodForDate(addDays(cur.start, -1));
+  const final = per => (v.payrolls || []).some(p => p.period_start === per.start && (p.status === "paid" || p.shared));
+  return [prev, cur].map(per => ({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() })).filter(per => per.lastPaid && now >= per.lastPaid && !final(per));
+}
+async function loadMyTc(v) {
+  const pers = myTcPers(v); if (!pers.length) { EMP.tcs = []; return; }
+  try { const r = await db.empTimecardState(EMP.no, EMP.pin, pers.map(p => p.start)); if (!r.ok) throw new Error(r.err); EMP.tcs = r.rows || []; EMP.tcErr = false; } catch { EMP.tcs = []; EMP.tcErr = true; }
+}
+function myTcEnsure(v) { if (EMP.tcs === undefined && !EMP.preview) { EMP.tcs = null; loadMyTc(v).then(() => { if (EMP.data === v) renderStaffHome(); }); } }
+const tcUpErr = e => ({ final: evL("이 기간 급여가 이미 확정됐어요", "This payslip is already final"), owner_done: evL("사장님이 이미 확인했어요", "The manager already checked it"),
+  bad_photo: evL("사진을 다시 골라 주세요 (최대 4장)", "Please pick the photos again (up to 4)"), bad_period: evL("올릴 수 없는 기간이에요", "You cannot upload for this period") })[e] || pinErr(e, "noData");
+function myTcCard(v, emp) {
+  if (emp.info?.no_payroll || EMP.preview) return null;
+  const pers = myTcPers(v); if (!pers.length) return null;
+  myTcEnsure(v);
+  const rows = pers.map(per => {
+    const tc = (EMP.tcs || []).find(x => x.period_start === per.start);
+    const work = [...(per.carry || []), ...datesBetween(per.start, per.end).filter(d => !carriesOver(d))];
+    const st = !tc ? h("span", { class: "muted" }, evL("아직 안 올렸어요", "Not uploaded yet"))
+      : tc.owner_done ? h("span", { class: "pill paid" }, evL("✅ 사장님이 확인함", "✅ Checked by the manager"))
+      : tc.status === "ok" ? h("span", { class: "pill paid" }, evL("✅ 앱 기록과 일치 — 곧 급여 확정", "✅ Matches the app — payslip will be final soon"))
+      : tc.status === "mismatch" ? h("span", { class: "pill late" }, evL("⚠️ 앱 기록과 다른 날 — 사장님 확인 중", "⚠️ Some days differ — the manager will check"))
+      : h("span", { class: "pill draft" }, evL("🤖 확인 중", "🤖 Being checked"));
+    const input = h("input", { type: "file", accept: "image/*", multiple: true, style: "display:none", onchange: async e => {
+      const files = [...e.target.files].slice(0, 4); e.target.value = ""; if (!files.length) return;
+      btn.disabled = true; btn.textContent = "…";
+      try { const photos = []; for (const f of files) photos.push(await absShrink(f));
+        const r = await db.empTimecardUp(EMP.no, EMP.pin, per.start, photos); if (!r.ok) throw new Error(tcUpErr(r.err));
+        toast(evL("올렸어요 — 앱 기록과 대조할게요", "Uploaded — it will be checked against the app")); await loadMyTc(v); }
+      catch (er) { toast(errMsg(er)); }
+      renderStaffHome(); } });
+    const btn = h("button", { class: "btn sm" + (tc ? "" : " primary"), type: "button", onclick: () => input.click() }, "📷 " + (tc ? evL("다시 올리기", "Upload again") : evL("사진 올리기", "Upload photo")));
+    return h("div", { class: "item", style: "display:block" },
+      h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, periodLabel(per.start, per.end)), st, h("span", { class: "sp" }), input, tc?.owner_done ? null : btn),
+      h("div", { class: "muted", style: "font-size:13px;margin-top:2px" }, evL(`근무 ${work[0].slice(5)} ~ ${work[work.length - 1].slice(5)} · 지급 ${payDayOf(per.start, per.end).slice(5)}`, `Work days ${work[0].slice(5)} ~ ${work[work.length - 1].slice(5)} · pay day ${payDayOf(per.start, per.end).slice(5)}`)),
+      tc?.status === "mismatch" && tc.note && !tc.owner_done ? h("div", { class: "muted", style: "font-size:13px;white-space:pre-wrap;margin-top:4px" }, tc.note) : null);
+  });
+  return h("div", { class: "card", id: "my-tc", style: "border:2px solid var(--accent)" }, h("h2", {}, "🗂 " + evL("타임카드 올리기", "Upload your time card")),
+    h("p", { class: "muted", style: "margin:0 0 8px" }, evL("타임카드 사진을 올리면 앱 출퇴근 기록과 대조해요. 맞으면 급여가 확정되고 알림이 와요. 사진이 잘 보이게 찍어 주세요 (최대 4장).",
+      "Upload a photo of your time card. It is checked against your app clock-ins. If it matches, your payslip becomes final and you get a notice. Take a clear photo (up to 4).")),
+    EMP.tcs === null ? h("p", { class: "muted" }, h("span", { class: "spin" })) : h("div", { class: "list" }, rows));
+}
 /* staff: payslip just finalized → shows first thing after opening the app (owner 2026-11-30 "확인하게 바로 뜨게") */
 function finalPopup(list, openSlip, next) {
   const p = list[0];
@@ -1456,6 +1505,7 @@ function renderStaffHome() {
   const nNew = WHATS_NEW.filter(n => forEmp(n, emp) && !isNewSeen(n)).length;
   if (nNew) todo.push({ tab: "board", txt: evL(`새 공지 ${nNew}개 읽고 확인하기`, `Read ${nNew} new notice(s)`) });
   if (!noPay && finals.some(p => !p.ack_at)) todo.push({ tab: "pay", txt: evL("급여명세서 확인하기", "Check and confirm your payslip") });
+  if (!noPay && !EMP.preview) { myTcEnsure(v); if (EMP.tcs && myTcPers(v).some(p => !EMP.tcs.some(x => x.period_start === p.start))) todo.push({ tab: "pay", txt: evL("타임카드 사진 올리기", "Upload your time card photo") }); }
   if (!noPay && ack13?.date_ask_at && !ack13.requested_at && !(v.thirteenth || []).some(x => x.year === year)) todo.push({ tab: "pay", txt: evL("13월급 확인하고 요청하기", "Check and request your 13th month pay") });
   if (!noPay && v.sil_sum && !v.sil_sum.self_left_at && !v.sil_sum.sil_from) todo.push({ tab: "att", txt: evL("남은 SIL 적기", "Write your SIL days left") });
   if (!noPay && (EMP.warn || []).some(w => !w.ack_at)) todo.push({ tab: "warn", txt: evL("경고 사인 · IR 제출하기", "Sign the warning · hand in the IR") });
@@ -1481,7 +1531,7 @@ function renderStaffHome() {
       ["coe", "📄 " + evL("재직증명서 (COE)", "Certificate of employment (COE)"), () => myDocsTab(v, emp)[0]]]),
     ["info", "👤 " + evL("내 정보", "My info"), () => myInfoCard(emp)]];
   EMP.PIN = PIN;
-  const content = tab === "pay" ? [finalCard, my13DateCard(v), myEstCard(emp, v), card(t("myPay"), payList, "my-pay-card"), card(t("myLedger"), ledList, "my-ledger-card"), ...myAdvTab(v, emp), my13Card(v, emp)]
+  const content = tab === "pay" ? [finalCard, myTcCard(v, emp), my13DateCard(v), myEstCard(emp, v), card(t("myPay"), payList, "my-pay-card"), card(t("myLedger"), ledList, "my-ledger-card"), ...myAdvTab(v, emp), my13Card(v, emp)]
     : tab === "att" ? (noPay ? [card(t("myShifts"), shifts, "my-shifts-card"), mySchedCard(v, emp)]
       : [mySilSelf(v.sil_sum, true), mySilCard(v), mySchedCard(v, emp), card(t("myShifts"), shifts, "my-shifts-card"), myAbsCard(v, emp), mentionsCard(v, false)])
     : tab === "warn" ? [warnBox()]
@@ -3738,6 +3788,7 @@ async function timecardSheet(per0) {
         const row = h("div", { class: "item", style: "display:block" },
           h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, emp.name),
             final ? h("span", { class: "pill " + (pr.ack_at ? "paid" : "draft") }, pr.status === "paid" ? t("paid") : pr.ack_at ? t("ackPill") : evL("확정 · 직원 확인 대기", "Final · waiting for staff")) : st ? h("span", { class: "pill " + st[0] }, st[1]) : h("span", { class: "muted", style: "font-size:13px" }, evL("사진 없음", "no photo")),
+            tc && !final && tc.src !== "owner" ? h("small", { class: "muted" }, tc.src === "chat" ? evL("💬 대화에서 확인", "💬 checked in chat") : evL("👤 직원이 올림", "👤 by staff")) : null,
             h("span", { class: "sp" }), input,
             tc ? h("button", { class: "btn sm ghost", type: "button", onclick: async () => { try { const ph = await db.timecardPhotos(emp.id, per.start); photoView(ph, `${emp.name} · ${periodLabel(per.start, per.end)}`); } catch (er) { toast(errMsg(er)); } } }, "👁") : null,
             final ? null : h("button", { class: "btn sm tc-up" + (tc ? "" : " primary"), type: "button", onclick: () => input.click() }, "📷 " + (tc ? evL("다시", "Again") : evL("올리기", "Upload"))),

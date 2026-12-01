@@ -14,7 +14,7 @@ export const idToEmail = id => { id = String(id || "").trim().toLowerCase(); ret
 // Phones on weak mobile data often drop a request before it reaches the server ("TypeError: Failed to fetch").
 // Retry those automatically — but only for reads and for staff writes the server already guards against doubling
 // (one-time / locked values), so a retried request can never create a second punch, advance, etc.
-const RETRY_RPC = new Set(["pr_emp_view", "pr_emp_token", "pr_emp_set_hired", "pr_emp_set_sil", "pr_emp_intro_done", "pr_emp_ack", "pr_emp_ack13", "pr_emp_req13", "pr_emp_set_signature", "pr_emp_event_get", "pr_emp_event_set", "pr_emp_recv", "pr_emp_jobs", "pr_emp_notice_get", "pr_emp_equip_list", "pr_emp_warnings", "pr_emp_warn_proof", "pr_emp_breaks", "pr_emp_timecards"]);
+const RETRY_RPC = new Set(["pr_emp_view", "pr_emp_token", "pr_emp_set_hired", "pr_emp_set_sil", "pr_emp_intro_done", "pr_emp_ack", "pr_emp_ack13", "pr_emp_req13", "pr_emp_set_signature", "pr_emp_event_get", "pr_emp_event_set", "pr_emp_recv", "pr_emp_jobs", "pr_emp_notice_get", "pr_emp_equip_list", "pr_emp_warnings", "pr_emp_warn_proof", "pr_emp_breaks", "pr_emp_timecards", "pr_emp_timecard_state"]);
 async function retryFetch(input, init = {}) {
   const url = typeof input === "string" ? input : input.url, method = String(init.method || "GET").toUpperCase();
   const rpc = (url.match(/\/rest\/v1\/rpc\/([a-z0-9_]+)/) || [])[1];
@@ -293,10 +293,10 @@ export async function empPushStatus(no, pin, endpoint) { return must(await sb.rp
 export async function empPushSubscribe(no, pin, endpoint, p256dh, auth, label) { return must(await sb.rpc("pr_emp_push_subscribe", { p_no: String(no).trim(), p_pin: String(pin), p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_label: label })); }
 
 // ---------- 타임카드 사진 → Claude 확인 → 자동 확정 (supabase/pr_timecards.sql, owner 2026-11-30) ----------
-export async function listTimecards(start) { return must(await sb.from("pr_timecards").select("id, employee_id, period_start, status, check_note, checked_at, uploaded_at").eq("period_start", start)); }
+export async function listTimecards(start) { return must(await sb.from("pr_timecards").select("id, employee_id, period_start, status, check_note, checked_at, uploaded_at, src").eq("period_start", start)); }
 export async function timecardPhotos(employeeId, start) { const r = must(await sb.from("pr_timecards").select("photos").eq("employee_id", employeeId).eq("period_start", start).maybeSingle()); return r?.photos || []; }
 export async function saveTimecard(employeeId, start, photos, appDays) {
-  return must(await sb.from("pr_timecards").upsert({ employee_id: employeeId, period_start: start, photos, app_days: appDays }, { onConflict: "employee_id,period_start" }).select("id, employee_id, period_start, status, check_note, checked_at, uploaded_at").single());
+  return must(await sb.from("pr_timecards").upsert({ employee_id: employeeId, period_start: start, photos, app_days: appDays, src: "owner" }, { onConflict: "employee_id,period_start" }).select("id, employee_id, period_start, status, check_note, checked_at, uploaded_at, src").single());
 }
 export async function deleteTimecard(employeeId, start) { must(await sb.from("pr_timecards").delete().eq("employee_id", employeeId).eq("period_start", start)); }
 export async function okTimecards(starts) { return must(await sb.from("pr_timecards").select("employee_id, period_start, status").in("period_start", starts)); }
@@ -304,3 +304,6 @@ export async function empTimecards(no, pin, start) { if (PREVIEW) return { ok: t
 // 💱 잔돈 교환 확인 (2026-11-30)
 export async function empExchanges(no, pin) { if (PREVIEW) return { ok: true, rows: [] }; return must(await sb.rpc("pr_emp_exchanges", { p_no: String(no).trim(), p_pin: String(pin) })); }
 export async function empExchangeAnswer(no, pin, id, amount, none) { return must(await sb.rpc("pr_emp_exchange_answer", { p_no: String(no).trim(), p_pin: String(pin), p_id: id, p_amount: amount, p_none: !!none })); }
+// staff upload their own time card (supabase/pr_timecard_staff.sql, owner 2026-12-01)
+export async function empTimecardUp(no, pin, start, photos) { if (PREVIEW) return { ok: false, err: "preview" }; return must(await sb.rpc("pr_emp_timecard_up", { p_no: String(no).trim(), p_pin: String(pin), p_start: start, p_photos: photos })); }
+export async function empTimecardState(no, pin, starts) { if (PREVIEW) return { ok: true, rows: [] }; return must(await sb.rpc("pr_emp_timecard_state", { p_no: String(no).trim(), p_pin: String(pin), p_starts: starts })); }
