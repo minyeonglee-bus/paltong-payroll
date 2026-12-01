@@ -109,6 +109,8 @@ export async function admEmpView(id) { return must(await sb.rpc("pr_adm_emp_view
 export async function empView(no, pin) { if (PREVIEW) return admEmpView(PREVIEW); return must(await sb.rpc("pr_emp_view", { p_no: String(no).trim(), p_pin: String(pin) })); }
 export async function empAck(no, pin, start) { return must(await sb.rpc("pr_emp_ack", { p_no: String(no).trim(), p_pin: String(pin), p_period_start: start })); }
 export async function empSetPin(no, oldPin, newPin) { return must(await sb.rpc("pr_emp_set_pin", { p_no: String(no).trim(), p_old: String(oldPin), p_new: String(newPin) })); }
+// 💳 받는 방법 (supabase/pr_recv_pref.sql, owner 2026-12-01): pay / th13 = {via, split, rest}
+export async function empSetRecv(no, pin, pay, th13, gcash, maya) { return must(await sb.rpc("pr_emp_set_recv", { p_no: String(no).trim(), p_pin: String(pin), p_pay: pay, p_13: th13, p_gcash: gcash || null, p_maya: maya || null })); }
 export async function empUpdateInfo(no, pin, info, birthday) { return must(await sb.rpc("pr_emp_update_info", { p_no: String(no).trim(), p_pin: String(pin), p_info: info, p_birthday: birthday })); }
 export async function resetEmpPin(id) { must(await sb.rpc("pr_emp_reset_pin", { p_id: id })); }
 

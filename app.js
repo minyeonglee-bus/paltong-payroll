@@ -23,7 +23,7 @@ const I18N = {
     restDay: "주 휴무 요일", dow: ["일", "월", "화", "수", "목", "금", "토"],
     custom: "타임카드 (직접 입력)", inT: "출근", outT: "퇴근", otDay: "OT", otAuto: "비우면 시프트에서 자동 (10h 기본 + 1h 휴게 제외, 나머지가 OT · 12h = OT 1h) · 카드 숫자를 넣으면 그 값",
     late: "지각·조퇴 합계 (분)", lateHelp: "일급 ÷ 10 ÷ 60 · 분당 ₱", lateHelpC: "실제 미근무 분만 (일급 ÷ 8 ÷ 60) · 분당 ₱", incentive: "수동 인센티브·수당 (+)", other: "기타 공제 (−)",
-    deductions: "공제 · 보너스", payout: "지급 방법", payoutVia: "지급 수단", payoutSplit: "일부를 GCash/계좌로 (금액)", payoutRest: "나머지 현금", payFee: "송금 수수료 (GCash·Maya)", payFeeTot: "{v}에서 총 ₱{a} 나감 (수수료 포함 · 캐시북 자동)", payoutHelp: "명세서에 '지급: GCash 5,000 + Cash 2,075'처럼 찍혀요. 번호는 직원 정보의 GCash/계좌에서 가져와요.", payLine: "지급", ledgerAuto: "이 기간 자동 반영 (가불 · 현금 부족분 · 보너스)", none: "없음",
+    deductions: "공제 · 보너스", payout: "지급 방법", payoutVia: "지급 수단", payoutSplit: "일부 금액 ₱", payoutRest: "나머지 현금", payFee: "송금 수수료 (GCash·Maya)", payFeeTot: "{v}에서 총 ₱{a} 나감 (수수료 포함 · 캐시북 자동)", payoutHelp: "명세서에 '지급: GCash 5,000 + Cash 2,075'처럼 찍혀요. 번호는 직원 정보의 GCash/계좌에서 가져와요.", payLine: "지급", ledgerAuto: "이 기간 자동 반영 (가불 · 현금 부족분 · 보너스)", none: "없음",
     gov: "법정 공제 (근로자 부담분)", perMonth: "월", govFixed: "법정 공제 고정액 (월, 본인 부담)", govFixedHelp: "실제 납부하는 월 금액 — 급여(보름)마다 절반씩 공제. 비우면 공제 안 함 (급여 화면 체크 시 표 기준 추정)", govShare: "매 급여 절반씩 (15일·30일)", govFull: "30일 급여에서 한 달치 한 번", govHelp: "그 달 보험료를 그 달 급여에서 공제해요 (절반씩 = 15일·30일에 반씩 / 한 번 = 30일에 전액). 직원 탭 고정액이 있으면 그 금액, 없으면 참고값 SSS 5% · PhilHealth 2.5% · Pag-IBIG 2% (최대 ₱200)",
     result: "계산 내역", basic: "기본급 (근무일 × 일급)", basicC: "기본급 (근무시간 × 시급)", basicM: "기본급 (월급 ÷ 2)", premium: "공휴일 가산 (특별 +30% · 정규 +1일)", premiumC: "휴무일·공휴일 할증", ot: "초과근무 (시간 × 일급÷{h})", otC: "초과근무 125%", nd: "야간근무 가산 (10%)", otIncl: "초과근무 (월급 포함분 1h/일 이내 · 별도 지급 없음)", otExtra: "초과근무 (포함분 1h/일 초과 · 125%)", basicSplit: "　└ 기본급 {b} + 포함 OT {o}", penalty: "지각 벌금 (지각액과 동일)",
     silPay: "유급휴가", holOff: "정규공휴일 유급 (쉼)", allowance: "오토바이 정비비 ({d}일 × ₱{a})", absentDed: "결근 공제 ({d}일)",
@@ -68,7 +68,7 @@ const I18N = {
     newPinTitle: "내 PIN 등록", newPinHelp: "처음 로그인이에요. 나만 아는 숫자 4~6자리로 PIN을 새로 정해주세요 (0000 안 됨).", newPin: "새 PIN", newPin2: "새 PIN 다시", pinMismatch: "두 PIN이 달라요", pinBad: "숫자 4~6자리로 정해주세요 (0000 안 됨)", pinSaved: "PIN을 등록했어요",
     a2h_title: "홈 화면에 추가하기", a2h_btn: "홈 화면에 추가", a2h_later: "나중에", a2h_ios: "아래 공유 버튼 ⬆️ → '홈 화면에 추가'를 누르면 앱처럼 열 수 있어요.", a2h_other: "브라우저 메뉴 ⋮ → '홈 화면에 추가' 또는 '앱 설치'를 눌러 주세요.", a2h_inapp: "메신저 안에서는 추가가 안 돼요. 오른쪽 위 ⋯ → '브라우저로 열기'(Chrome/Safari) 후 다시 추가해 주세요.", awayErr: "매장에서만 출퇴근할 수 있어요. 매장 와이파이에 연결하거나 휴대폰 위치(GPS)를 켜고 다시 눌러 주세요.", locWait: "위치 확인 중…", sg_title: "매장에서만 출퇴근", sg_help: "켜면 매장 와이파이(등록한 인터넷) 또는 매장 반경 안(GPS) 둘 중 하나가 맞을 때만 출퇴근이 돼요. 통신사가 매장 인터넷 주소를 바꾸면 매장에서 '이 인터넷 등록'을 다시 눌러 주세요.", sg_on: "사용", sg_ips: "등록된 매장 인터넷", sg_ipAdd: "지금 이 인터넷을 매장으로 등록 (매장 와이파이에서)", sg_loc: "매장 위치", sg_locSet: "지금 위치를 매장 위치로 등록 (매장에서)", sg_radius: "허용 반경 (m)", sg_none: "없음", sg_locErr: "위치를 가져올 수 없어요. 위치 권한을 허용해 주세요.", rulesTitle: "근태 규칙 (간단히)", rules: ["일찍 출근: ① 교대자가 일찍 퇴근 → 그 직원 이름 선택 (확인서, 그 직원에게 확인 알림) · 승인 시 추가 지급 ② 지각하지 않으려고 (개인) → 확인서, 정상 시간으로 기록.", "지각: 사유 적기 (사유서). 늦은 시간만큼 급여에서 빠지고, 그 달 개근 보너스(SIL +1)도 없어요.", "일찍 퇴근: 사유 적기 (사유서). 실제 퇴근 시간까지만 계산.", "늦게 퇴근: ① 교대자가 늦게 옴 → 그 직원 이름 선택 (확인서, 알림) ② 업무상 이유 (확인서) → 승인 시 추가 지급 ③ 개인 사유 (사유서) → 추가 지급 없음.", "추가 지급은 1분 단위, 관리자 승인 후에만 지급돼요."], rulesHall: "홀 직원: 마감·캐시북(장부)으로 늦게 퇴근하는 건 반려 대상이에요. 장부 마감은 퇴근 시간 전에 끝내야 해요.", eqCover: "교대자가 일찍 퇴근해서 (업무) · 확인서", eqPersonal: "지각하지 않으려고 (개인 사유) · 확인서 · 정상 시간으로 기록", liTitle: "지각했어요", liLbl: "지각 사유 (사유서에 들어가요)", eoTitle: "일찍 퇴근해요", eoLbl: "일찍 퇴근하는 사유 (사유서에 들어가요)", loRelief: "교대자가 늦게 와서 (업무) · 확인서", loWork: "업무상 이유 · 확인서", loPersonal: "개인 사유 · 사유서 (추가 급여 없음)", whoLbl: "누구 때문인가요? (For who?)", whoHelp: "선택한 직원에게 확인 알림이 가요.", whoNeed: "직원을 선택해 주세요", whoSent: "저장했어요 · 관리자 승인 대기 · {n}에게 확인 알림을 보냈어요", mnTitle: "확인 요청", mnCover: "{n}님이 {t}에 '당신이 일찍 퇴근해서 일찍 출근했다'고 적었어요. 맞나요?", mnRelief: "{n}님이 {t}에 '당신이 늦게 와서 늦게 퇴근했다'고 적었어요. 맞나요?", mnYes: "맞아요", mnNo: "아니에요", lt_conf: "확인서", loTitle: "늦게 퇴근해요", loQ: "왜 늦게 퇴근하나요?", loYes: "네, 업무 때문에 (오버타임 동의서 · 추가 급여)", loNo: "아니요, 개인 사유 (사유서 · 추가 급여 없음)", cbQ: "업무상 이유가 캐시북(장부 마감)인가요?", cbYes: "네, 캐시북 / 장부 마감", cbNo: "아니요, 다른 업무", cbMsg: "장부 마감은 퇴근 시간 전에 모두 끝내야 해서 초과근무로 인정되지 않아요 (반려). 퇴근은 그대로 기록돼요.", rsnWork: "업무 내용 (오버타임 동의서에 들어가요)", rsnPersonal: "사유 (사유서에 들어가요)", lt_ot: "오버타임 동의서", lt_ex: "사유서", eqTitle: "일찍 출근했어요", eqQ: "왜 일찍 출근했나요?", eqYes: "네, 업무 때문에 (추가 급여 · 사유 적기)", eqNo: "아니요, 개인 사유 (집이 가까워서 등) · 정상 시간으로 기록", rsnTitle: "스케줄과 다른 시간이에요", rsnPlan: "스케줄", rsnNow: "지금", rsnLate: "{n}분 늦음", rsnEarly: "{n}분 일찍", rsnNoShift: "오늘 스케줄 없음", rsnLbl: "사유 (필수)", rsnPh: "예: 교통 체증으로 늦었습니다 / 손님이 많아 늦게 퇴근했습니다", rsnNeed: "사유를 적어 주세요", rsnSend: "사유 저장하고 찍기", rsnSent: "저장했어요 · 관리자 확인 대기", st_pending: "확인 대기", st_approved: "승인", st_rejected: "반려", rv_title: "출퇴근 사유 확인", rv_help: "스케줄과 1분이라도 다른 출퇴근은 직원이 사유를 적고, 관리자가 승인해야 확정돼요. 늦은 출근은 승인하면 사유 인정으로 정상 출근 처리되어 차감이 없고, '확인됨'(사유 불인정)이나 확인 전이면 늦은 시간만큼 급여에서 빠져요. 일찍 출근은 직원이 '업무 때문'을 고르고 사유를 적은 경우만 승인 대상이고, 승인하면 일찍 온 시간만큼 더 지급돼요('개인 사유'를 고르면 정상 시간으로 기록). 늦은 퇴근은 승인하면 늦게 남은 시간만큼 초과근무로 더 지급되고(1분 단위), 확인 전이나 '확인됨'이면 지급 안 돼요.", rv_none: "확인할 사유가 없어요", rv_void: "무효 (잘못 누름)", rv_ok: "승인", rv_no: "확인됨", rv_st_rejected: "확인됨", rv_print: "사유서 인쇄", rv_done: "최근 처리 (30일)", rv_letter: "사유서", new_title: "새 기능 안내", new_ok: "확인했어요", r13_btn: "13월급 명세서 확인하고 요청하기", r13_hint: "위 금액이 맞는지 확인한 다음 요청해 주세요. 요청하면 사장님께 알림이 가요.", r13_ok: "✅ 금액이 맞아요 · 13월급 요청", r13_bad: "⚠️ 금액이 달라요", r13_q: "₱{a} — 금액이 맞고 13월급을 요청할까요? 사장님께 알림이 가요.", r13_done: "요청했어요 · 사장님께 알림을 보냈어요", r13_req: "💰 요청함 {d} · 지급 대기", r13_badT: "금액이 다른 이유를 적어 주세요", r13_badPh: "예: 8월 후반 급여가 빠진 것 같아요", r13_badSend: "사장님께 보내기", r13_badDone: "사장님께 보냈어요 · 확인 후 다시 요청할 수 있어요", r13_disp: "⚠️ 문의함: {n}", r13_early: "13월급은 11월 7일부터 요청할 수 있어요", r13_admReq: "요청", stab_docs: "서류", doc_hint: "🖨 인쇄 → 프린터 선택에서 'PDF로 저장'을 고르면 파일로 저장돼요. 📤 공유는 사진으로 보내거나 갤러리에 저장해요.", coe_title: "재직증명서 (COE)", coe_help: "용도를 고르면 번호가 붙은 COE가 바로 발행돼요 (사장님 사인 포함). 발행 기록이 남아요.", coe_staffHelp: "은행·대출·비자·이직 등에 필요한 재직증명서를 직접 발행해서 인쇄하거나 저장할 수 있어요. 발행하면 사장님께 알림이 가요.", coe_purpose: "용도 (Purpose)", coe_pick: "— 골라 주세요 —", coe_other: "기타 (직접 적기)", coe_salary: "급여(일급/월급) 포함", coe_issue: "COE 발행", coe_needPurpose: "용도를 골라 주세요", docs_help: "누르면 서류가 열려요. 🖨 인쇄(PDF 저장) 또는 📤 공유(사진)를 고르세요.", docs_pay: "급여명세서", docs_letters: "사유서 · 확인서 (최근 45일)", docs_adv: "가불 확인서", docs_13: "13월급 명세서", doc_share: "📤 공유 (사진)", doc_shareAgain: "📤 한 번 더 눌러 공유", doc_saved: "사진으로 저장했어요", doc_shareErr: "공유용 사진을 만들 수 없어요. 인터넷 연결을 확인하고 다시 눌러 주세요.", netErr: "인터넷 연결이 불안정해서 저장되지 않았어요. 와이파이나 데이터를 확인하고 다시 눌러 주세요.", myEst: "이번 급여 예상", myEstNote: "안내: 스케줄표 기준이므로 달라질 수 있으며, 공제금(가불·법정 공제 등)이 있으면 금액 보정이 있을 수 있습니다.", myEstDays: "스케줄 {n}일 기준", myCalc: "내 급여 계산기 (예상)", myCalcHelp: "스케줄표 기준으로 미리 채워져 있어요 (바꿔서 계산해 볼 수 있어요). 시프트만 넣으면 예상 급여가 나와요. 가불·보너스·부족분은 빠져 있고, 실제 금액은 지급된 급여명세서 기준이에요.", est: "예상 실수령액",
     sched_tap: "눌러서 이 날 출퇴근 수정", sched_editHelp: "출근·퇴근 시각을 고치거나 지우고, 빠진 기록은 아래에서 추가 (밤 근무 퇴근은 다음날 날짜로)", sched_help: "칸을 누르면 그 날 출퇴근을 고칠 수 있어요. 위 줄 = 급여에 들어가는 시간 (승인·반려 반영, ⏳ = 확인 대기), 작은 줄 = 실제 찍은 시간 (다를 때만), 아래 회색 = 계획 (웨이터는 캐시북 스케줄, 주방·라이더는 관리자 입력 근무표). 노란 칸 = 퇴근 전/기록 한쪽 없음.", sched_legend: "실제 / 계획", sched_real: "실제", sched_none: "—", mySched: "내 스케줄 (캐시북)", mySchedHelp: "오늘부터 2주 · 캐시북에 올라온 계획", sched_today: "오늘",
-    myInfo: "내 정보", myInfoHelp: "연락처·주소·급여 받을 계좌·정부 번호는 직접 고칠 수 있어요. 이름·직책·급여는 관리자만 바꿀 수 있어요.", infoSaved: "내 정보를 저장했어요", empInfo: "직원 정보 (직원이 직접 수정 가능)", i_phone: "휴대폰", i_address: "주소", i_gcash: "GCash 번호", i_bank_name: "은행", i_bank_acct: "계좌번호", i_sss: "SSS 번호", i_philhealth: "PhilHealth 번호", i_pagibig: "Pag-IBIG 번호", i_tin: "TIN", i_emergency_name: "비상 연락 (이름·관계)", i_emergency_phone: "비상 연락 번호", myPay: "내 급여명세서", myLedger: "내 가불·부족분", myShifts: "내 근무 기록", notPaidYet: "아직 지급 전", noData: "아직 기록이 없어요", empNoLbl: "번호", resetPin: "PIN 초기화 (0000)", pinReset: "PIN을 0000으로 초기화했어요. 다음 로그인 때 본인이 다시 등록해요.", pinSet: "PIN 등록됨", pinNotSet: "PIN 미등록 (0000)",
+    myInfo: "내 정보", myInfoHelp: "연락처·주소·급여 받을 계좌·정부 번호는 직접 고칠 수 있어요. 이름·직책·급여는 관리자만 바꿀 수 있어요.", infoSaved: "내 정보를 저장했어요", empInfo: "직원 정보 (직원이 직접 수정 가능)", i_phone: "휴대폰", i_address: "주소", i_gcash: "GCash 번호", i_maya: "Maya 번호", i_bank_name: "은행", i_bank_acct: "계좌번호", i_sss: "SSS 번호", i_philhealth: "PhilHealth 번호", i_pagibig: "Pag-IBIG 번호", i_tin: "TIN", i_emergency_name: "비상 연락 (이름·관계)", i_emergency_phone: "비상 연락 번호", myPay: "내 급여명세서", myLedger: "내 가불·부족분", myShifts: "내 근무 기록", notPaidYet: "아직 지급 전", noData: "아직 기록이 없어요", empNoLbl: "번호", resetPin: "PIN 초기화 (0000)", pinReset: "PIN을 0000으로 초기화했어요. 다음 로그인 때 본인이 다시 등록해요.", pinSet: "PIN 등록됨", pinNotSet: "PIN 미등록 (0000)",
     d13_title: "📅 13th month 받을 날짜를 골라 주세요", e13_moved: "12/19 이후로 옮김 (전 {d})", e13_req: "일찍 받기 요청 {d}", e13_okQ: "{n} 13th month를 {d}에 주기로 승인할까요?", e13_noQ: "{n} 일찍 받기 요청을 거절할까요? (지금 날짜 그대로)", e13_paidX: "지급 완료: {names} — 13월급 탭·급여 내역에 있어요", hist_13: "13th month 지급", d13_moved: "📢 사장님 안내: 이번 달 나갈 돈이 많아서 13th month는 12/19 이후로 옮겼어요 (전에 고른 날 {d}). 아래에서 12/19–12/24 중 다시 골라 주세요. 안 고르면 12/24에 다 같이 받아요. 꼭 일찍 받아야 할 이유가 있으면 맨 아래 '일찍 받기 요청'을 보내 주세요.", d13_earlyBtn: "꼭 일찍 받아야 해요 · 이유와 함께 요청", d13_earlyAgain: "다시 요청하기", d13_earlyTitle: "13th month 일찍 받기 요청", d13_earlyHelp: "12/19 전에 꼭 받아야 하는 이유가 있을 때만 보내 주세요. 사장님이 확인하고 승인하면 그 날짜에 받아요. 승인 전에는 지금 날짜(또는 12/24) 그대로예요.", d13_earlyDay: "받고 싶은 날짜", d13_earlyWhy: "이유 (꼭 적어 주세요)", d13_earlyPh: "예: 병원비, 가족 일, 학비…", d13_earlySend: "요청 보내기", d13_earlyBad: "날짜(내일 ~ 12/23)와 이유를 넣어 주세요", d13_earlyReqFirst: "먼저 위 13th month 카드에서 금액 확인 후 '요청'을 눌러 주세요", d13_earlySent: "보냈어요. 사장님이 확인할 거예요", d13_earlyWait: "🙏 일찍 받기 요청 {d} · 사장님 확인 중", d13_earlyOk: "✅ 일찍 받기 승인됨 · {d}에 받아요", d13_earlyNo: "❌ 일찍 받기 요청 {d} · 승인 안 됨 (지금 날짜 그대로)", d13_help: "13th month를 받고 싶은 날짜를 정확히 골라 주세요. 안 고르면 12/24에 다 같이 받아요. 12/23까지는 하루에 한 명만 고를 수 있고, 12/24는 아직 못 받은 사람이 다 같이 받는 날이에요. 고르면 사장님께 알림이 가요.", d13_pick: "받을 날짜", d13_save: "이 날짜로 정하기", d13_q: "13th month를 {d}에 받을게요?", d13_done: "저장했어요 · 사장님께 알림이 갔어요", d13_mine: "📅 받을 날짜: {d}", d13_change: "날짜 바꾸기", d13_none: "고를 수 있는 날짜가 없어요. 관리자에게 말해 주세요.", d13_taken: "그 날짜는 이미 다른 사람이 골랐어요 — 같은 날은 안 돼요. 다른 날짜를 골라 주세요.", d13_adm: "📅 받을 날짜 {d}", d13_admAsk: "📅 날짜 고르는 중 (안 고르면 12/24)", d13_all: "다 같이", d13_noReq: "⚠️ 아직 13th month를 요청하지 않았어요. 고른 날짜에 받으려면 그 날짜 전에 금액을 확인하고 '요청'을 눌러야 해요. 요청하지 않으면 날짜를 골랐어도 12/24에 다 같이 받아요.", r13_must: "⚠️ 금액을 확인하고 아래 버튼으로 요청해야 고른 날짜에 받을 수 있어요. 요청하지 않으면 날짜를 골랐어도 12/24에 다 같이 받아요.", d13_admNoReq: "⚠️ 요청 안 함 → 12/24 지급", d13_late: "⚠️ 고른 날짜 뒤에 요청해서 12/24에 받아요. 다른 날짜를 다시 고를 수 있어요.", d13_admLate: "⚠️ 날짜 뒤 요청 → 12/24", d13_payday: "⚠️ 죄송해요, {d}은(는) 급여날과 가까워서 13th month를 드리기 어려워요. 다른 날짜를 다시 골라 주세요.",
   },
   en: {
@@ -92,7 +92,7 @@ const I18N = {
     restDay: "Weekly rest day", dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     custom: "Time card (enter times)", inT: "In", outT: "Out", otDay: "OT", otAuto: "Empty = from the shift (10h base + 1h break, the rest is OT · 12h = 1h OT) · type the card figure to override",
     late: "Tardiness / undertime (minutes)", lateHelp: "daily ÷ 10 ÷ 60 · per minute ₱", lateHelpC: "actual unworked minutes only (daily ÷ 8 ÷ 60) · per minute ₱", incentive: "Manual incentive / allowance (+)", other: "Other deductions (−)",
-    deductions: "Deductions · bonuses", payout: "Payout", payoutVia: "Paid via", payoutSplit: "Part by GCash / bank (amount)", payoutRest: "rest in cash", payFee: "Transfer fee (GCash · Maya)", payFeeTot: "₱{a} leaves {v} in total (incl. fee · cash book auto)", payoutHelp: "Shows on the payslip as 'Paid: GCash 5,000 + Cash 2,075'. The number comes from the employee's info (GCash / bank account).", payLine: "Paid", ledgerAuto: "Applied automatically this period (advances · shortage · bonuses)", none: "none",
+    deductions: "Deductions · bonuses", payout: "Payout", payoutVia: "Paid via", payoutSplit: "part ₱", payoutRest: "rest in cash", payFee: "Transfer fee (GCash · Maya)", payFeeTot: "₱{a} leaves {v} in total (incl. fee · cash book auto)", payoutHelp: "Shows on the payslip as 'Paid: GCash 5,000 + Cash 2,075'. The number comes from the employee's info (GCash / bank account).", payLine: "Paid", ledgerAuto: "Applied automatically this period (advances · shortage · bonuses)", none: "none",
     gov: "Statutory deductions (employee share)", perMonth: "mo", govFixed: "Fixed statutory deductions (monthly, employee share)", govFixedHelp: "Monthly amount actually remitted — half is deducted each payroll. Leave empty for none (ticking it on the payroll screen uses the table estimate)", govShare: "Half each payroll (15th & 30th)", govFull: "Whole month once, on the 30th payroll", govHelp: "The month's contribution comes out of that month's pay (half each = half on the 15th and half on the 30th / once = all on the 30th). Uses the fixed amount from the Staff tab, otherwise the reference SSS 5% · PhilHealth 2.5% · Pag-IBIG 2% (max ₱200)",
     result: "Computation", basic: "Basic pay (days × daily)", basicC: "Basic pay (hours × hourly)", basicM: "Basic pay (monthly ÷ 2)", premium: "Holiday extra (special +30% · regular +1 day)", premiumC: "Rest-day / holiday premium", ot: "Overtime (hours × daily÷{h})", otC: "Overtime 125%", nd: "Night differential (10%)", otIncl: "Overtime (within the built-in 1h/day · not paid separately)", otExtra: "Overtime (beyond the built-in 1h/day · 125%)", basicSplit: "　└ basic {b} + built-in OT {o}", penalty: "Late penalty (same as late amount)",
     silPay: "Paid leave", holOff: "Regular holiday paid (not worked)", allowance: "Motorcycle maintenance ({d} days × ₱{a})", absentDed: "Absence deduction ({d} days)",
@@ -137,7 +137,7 @@ const I18N = {
     newPinTitle: "Set your PIN", newPinHelp: "First sign-in. Choose your own 4–6 digit PIN (not 0000).", newPin: "New PIN", newPin2: "New PIN again", pinMismatch: "The PINs don’t match", pinBad: "Use 4–6 digits (not 0000)", pinSaved: "PIN saved",
     a2h_title: "Add to Home Screen", a2h_btn: "Add to Home Screen", a2h_later: "Later", a2h_ios: "Tap the Share button ⬆️ below → 'Add to Home Screen' to open it like an app.", a2h_other: "Open the browser menu ⋮ → 'Add to Home screen' or 'Install app'.", a2h_inapp: "You can't add it from inside Messenger. Tap ⋯ (top right) → 'Open in browser' (Chrome/Safari), then add it.", awayErr: "You can only clock in/out at the restaurant. Connect to the restaurant Wi-Fi or turn on your phone's location (GPS) and try again.", locWait: "Checking location…", sg_title: "Clock in/out only at the restaurant", sg_help: "When on, clocking works only on the restaurant Wi-Fi (registered internet) or inside the restaurant radius (GPS). If the internet provider changes the restaurant's address, press 'register this internet' again at the restaurant.", sg_on: "On", sg_ips: "Registered restaurant internet", sg_ipAdd: "Register this internet as the restaurant (on the restaurant Wi-Fi)", sg_loc: "Restaurant location", sg_locSet: "Set my current location as the restaurant (at the restaurant)", sg_radius: "Allowed radius (m)", sg_none: "none", sg_locErr: "Couldn't get the location. Please allow location access.", rulesTitle: "Attendance rules (short)", rules: ["Early in: ① your previous-shift coworker left early → pick their name (confirmation; they get an alert) · paid if approved ② to avoid being late (personal) → confirmation, recorded as normal time.", "Late in: write the reason (explanation letter). The late time is deducted, and no perfect-attendance SIL bonus that month.", "Early out: write the reason (explanation letter). Paid only up to your clock-out.", "Late out: ① your next-shift coworker came late → pick their name (confirmation, alert) ② work reason (confirmation) → paid if approved ③ personal reason (explanation letter) → no extra pay.", "Extra pay is counted per minute and only after the manager approves."], rulesHall: "Hall staff: staying late for closing / the Cash Book is rejected. The books must be closed before your shift ends.", eqCover: "My previous shift coworker left early (work) · confirmation", eqPersonal: "To avoid being late (personal) · confirmation · recorded as normal time", liTitle: "You are late", liLbl: "Reason for being late (goes on the explanation letter)", eoTitle: "You are leaving early", eoLbl: "Reason for leaving early (goes on the explanation letter)", loRelief: "My next shift coworker came late (work) · confirmation", loWork: "Work reason · confirmation", loPersonal: "Personal reason · explanation letter (no extra pay)", whoLbl: "For who?", whoHelp: "The coworker you pick gets a confirmation alert.", whoNeed: "Please pick a coworker", whoSent: "Saved · waiting for the manager · {n} got a confirmation alert", mnTitle: "Please confirm", mnCover: "{n} wrote that they came in early on {t} because you (previous shift) left early. Is that right?", mnRelief: "{n} wrote that they stayed late on {t} because you (next shift) came late. Is that right?", mnYes: "Yes, that's right", mnNo: "No", lt_conf: "Confirmation", loTitle: "You are leaving late", loQ: "Why are you leaving late?", loYes: "Yes, for work (overtime agreement · extra pay)", loNo: "No, personal (explanation letter · no extra pay)", cbQ: "Is the work reason the Cash Book (closing the books)?", cbYes: "Yes, Cash Book / closing", cbNo: "No, other work", cbMsg: "The Cash Book must be fully closed before your shift ends, so this is not counted as overtime (rejected). Your clock-out is still recorded.", rsnWork: "What work (goes on the overtime agreement)", rsnPersonal: "Reason (goes on the explanation letter)", lt_ot: "Overtime agreement", lt_ex: "Explanation letter", eqTitle: "You are early", eqQ: "Why did you come in early?", eqYes: "Yes, for work (extra pay · write the reason)", eqNo: "No, personal (e.g. I live nearby) · record as normal time", rsnTitle: "This is different from your schedule", rsnPlan: "Schedule", rsnNow: "Now", rsnLate: "{n} min late", rsnEarly: "{n} min early", rsnNoShift: "No shift scheduled today", rsnLbl: "Reason (required)", rsnPh: "e.g. Heavy traffic / Stayed late because the restaurant was busy", rsnNeed: "Please write the reason", rsnSend: "Save reason and clock", rsnSent: "Saved · waiting for the manager", st_pending: "Waiting", st_approved: "Approved", st_rejected: "Rejected", rv_title: "Clock-in/out reasons", rv_help: "Any clock in/out that differs from the schedule (even 1 minute) needs a written reason from the employee and the manager's approval. An approved late clock-in counts as on time (reason accepted, no deduction); if marked 'Noted' (reason not accepted) or still pending, the late time is deducted. An early clock-in needs approval only when the employee chose 'for work' and wrote a reason; if approved, the early time is paid ('personal' is recorded as normal time). An approved late clock-out is paid as overtime for the extra time (per minute); pending or 'Noted' is not paid.", rv_none: "Nothing to review", rv_void: "Void (pressed by mistake)", rv_ok: "Approve", rv_no: "Noted", rv_st_rejected: "Noted", rv_print: "Print letter", rv_done: "Recently decided (30 days)", rv_letter: "Explanation letter", new_title: "What's new", new_ok: "Got it", r13_btn: "Check my 13th month slip & request", r13_hint: "Check that the amount above is right, then request. The owner gets a notification.", r13_ok: "✅ Amount is right · Request", r13_bad: "⚠️ Amount looks wrong", r13_q: "₱{a} — is the amount right? Request your 13th month pay now? The owner will be notified.", r13_done: "Requested · the owner was notified", r13_req: "💰 Requested {d} · waiting for payment", r13_badT: "Please write why the amount looks wrong", r13_badPh: "e.g. My Aug 16–31 pay seems missing", r13_badSend: "Send to the owner", r13_badDone: "Sent to the owner · you can request after it is checked", r13_disp: "⚠️ Asked: {n}", r13_early: "You can request the 13th month pay from November 7", r13_admReq: "Requested", stab_docs: "Documents", doc_hint: "🖨 Print → choose 'Save as PDF' as the printer to keep it as a file. 📤 Share sends it as an image or saves it to your gallery.", coe_title: "Certificate of Employment (COE)", coe_help: "Pick the purpose and a numbered COE is issued right away (with the owner's signature). Every issue is logged.", coe_staffHelp: "Issue your own Certificate of Employment for a bank, loan, visa, new job, etc. — print it or save it. The owner is notified when you issue one.", coe_purpose: "Purpose", coe_pick: "— choose —", coe_other: "Other (type it)", coe_salary: "Include my rate (daily / monthly)", coe_issue: "Issue COE", coe_needPurpose: "Please choose the purpose", docs_help: "Tap to open. Then 🖨 Print (or save as PDF) or 📤 Share (image).", docs_pay: "Payslips", docs_letters: "Explanation letters · confirmations (last 45 days)", docs_adv: "Cash advance slips", docs_13: "13th month pay", doc_share: "📤 Share (image)", doc_shareAgain: "📤 Tap again to share", doc_saved: "Saved as an image", doc_shareErr: "Couldn't make the image. Check the internet connection and try again.", netErr: "The internet connection is unstable, so it was not saved. Check Wi-Fi or mobile data and try again.", myEst: "Expected pay this period", myEstNote: "Note: based on the schedule, so it may change. If there are deductions (cash advances, statutory contributions, etc.), the amount may be adjusted.", myEstDays: "based on {n} scheduled days", myCalc: "My pay calculator (estimate)", myCalcHelp: "Pre-filled from the schedule (you can change it). Enter your shifts to see an estimate. Advances, bonuses and shortages are not included; the paid payslip is the official amount.", est: "Estimated net pay",
     sched_tap: "Tap to edit this day's clock records", sched_editHelp: "Fix or delete the in/out times, add a missing one below (an overnight clock-out goes on the next date)", sched_help: "Tap a cell to edit that day's clock records. Top line = time that goes into pay (approve / reject applied, ⏳ = waiting), small line = actual clock time (only when different), grey line = plan (waiters: Cash Book schedule; kitchen & riders: roster entered by admin). Yellow = not clocked out / one side missing.", sched_legend: "actual / plan", sched_real: "actual", sched_none: "—", mySched: "My schedule (Cash Book)", mySchedHelp: "Next 2 weeks · as planned in the Cash Book", sched_today: "today",
-    myInfo: "My info", myInfoHelp: "You can update your contact, address, payout account and government numbers yourself. Name, position and pay are changed by the admin only.", infoSaved: "Your info is saved", empInfo: "Employee info (the employee can edit this)", i_phone: "Mobile", i_address: "Address", i_gcash: "GCash number", i_bank_name: "Bank", i_bank_acct: "Account number", i_sss: "SSS no.", i_philhealth: "PhilHealth no.", i_pagibig: "Pag-IBIG no.", i_tin: "TIN", i_emergency_name: "Emergency contact (name · relation)", i_emergency_phone: "Emergency contact number", myPay: "My payslips", myLedger: "My advances & shortages", myShifts: "My shifts", notPaidYet: "not paid yet", noData: "Nothing yet", empNoLbl: "No.", resetPin: "Reset PIN (0000)", pinReset: "PIN reset to 0000. They set a new one at next sign-in.", pinSet: "PIN set", pinNotSet: "PIN not set (0000)",
+    myInfo: "My info", myInfoHelp: "You can update your contact, address, payout account and government numbers yourself. Name, position and pay are changed by the admin only.", infoSaved: "Your info is saved", empInfo: "Employee info (the employee can edit this)", i_phone: "Mobile", i_address: "Address", i_gcash: "GCash number", i_maya: "Maya number", i_bank_name: "Bank", i_bank_acct: "Account number", i_sss: "SSS no.", i_philhealth: "PhilHealth no.", i_pagibig: "Pag-IBIG no.", i_tin: "TIN", i_emergency_name: "Emergency contact (name · relation)", i_emergency_phone: "Emergency contact number", myPay: "My payslips", myLedger: "My advances & shortages", myShifts: "My shifts", notPaidYet: "not paid yet", noData: "Nothing yet", empNoLbl: "No.", resetPin: "Reset PIN (0000)", pinReset: "PIN reset to 0000. They set a new one at next sign-in.", pinSet: "PIN set", pinNotSet: "PIN not set (0000)",
   },
 };
 let lang = "ko"; try { lang = localStorage.getItem("pp-lang") || "ko"; } catch {}
@@ -171,7 +171,7 @@ function sheet(content, opts = {}) {
 // opts.ask = true → 질문용 (아니요 / 네), 기본은 삭제 확인 (취소 / 삭제)
 function confirmSheet(msg, onYes, opts = {}) {
   const ask = !!opts.ask;
-  const close = sheet([h("h3", {}, msg), h("div", { class: "row" }, h("span", { class: "sp" }),
+  const close = sheet([h("h3", { style: "white-space:pre-line" }, msg), h("div", { class: "row" }, h("span", { class: "sp" }),
     h("button", { class: "btn", id: ask ? "ask-no" : null, onclick: () => close() }, t(ask ? "no" : "cancel")),
     h("button", { class: "btn " + (ask ? "primary" : "danger"), id: ask ? "ask-yes" : null, onclick: () => { close(); onYes(); } }, t(ask ? "ok" : "yes")))]);
 }
@@ -281,8 +281,8 @@ const empSig = emp => emp?.signature || sigOf(emp?.id);
 // employer signature goes on a payslip once it is final (shared with the employee or paid); staff only ever see final payslips
 const slipFinal = P => !S.user || P.status === "paid" || !!P.shared_at || !!P.shared;
 const slipSig = (emp, ackAt) => ackAt && empSig(emp) ? sigImg(empSig(emp), "") : null; // positioned above the signature line by CSS (.slip .sig .sigImg)
-const INFO_KEYS = ["phone", "address", "gcash", "bank_name", "bank_acct", "sss", "philhealth", "pagibig", "tin", "emergency_name", "emergency_phone"];
-const infoInputs = (info, idp) => Object.fromEntries(INFO_KEYS.map(k => [k, h("input", { type: k === "address" ? "text" : /phone|gcash|acct/.test(k) ? "tel" : "text", id: idp + k, value: (info || {})[k] || "", maxlength: 200 })]));
+const INFO_KEYS = ["phone", "address", "gcash", "maya", "bank_name", "bank_acct", "sss", "philhealth", "pagibig", "tin", "emergency_name", "emergency_phone"];
+const infoInputs = (info, idp) => Object.fromEntries(INFO_KEYS.map(k => [k, h("input", { type: k === "address" ? "text" : /phone|gcash|maya|acct/.test(k) ? "tel" : "text", id: idp + k, value: (info || {})[k] || "", maxlength: 200 })]));
 /* ---- signature: drawn once by the employee, printed on letters, advance slips and confirmed payslips ---- */
 const sigOf = id => (S.sigs || {})[id] || null;
 // manager signature (Jonel, pr_settings.manager_id) — signed automatically on every document that needs a manager / employer signature
@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-01c",
+    ko: ["💳 급여 받는 방법을 직접 골라요: 급여 탭 → [💳 급여 받는 방법]에서 급여와 13th month를 현금 · GCash · Maya 중 고르고, 나눠 받을 수도 있어요 (예: GCash ₱5,000 + 나머지 현금). GCash · Maya는 번호를 정확히 적어 주세요. 사장님이 이대로 줘요. 받기 전까지 언제든 바꿀 수 있어요."],
+    en: ["💳 Pick how you get paid: Payroll tab → [💳 How you get paid]. Choose Cash · GCash · Maya for your salary and your 13th month — you can also split it (e.g. GCash ₱5,000 + the rest cash). For GCash · Maya, enter your number exactly. The owner pays you like this. You can change it any time before you are paid."] },
   { id: "2026-12-01b",
     ko: ["🗂 타임카드 직접 올리기: 급여 기간이 끝나면 급여 탭에 [🗂 타임카드 올리기]가 나와요. 타임카드 사진을 올리면 앱 출퇴근 기록과 대조하고, 맞으면 급여가 확정돼서 알림이 와요. 다른 날이 있으면 사장님이 확인해요."],
     en: ["🗂 Upload your own time card: when a pay period ends, [🗂 Upload your time card] shows in the Payroll tab. Upload a photo of your time card — it is checked against your app clock-ins. If it matches, your payslip becomes final and you get a notice. If some days differ, the manager checks them."] },
@@ -1507,6 +1510,7 @@ function renderStaffHome() {
   if (!noPay && finals.some(p => !p.ack_at)) todo.push({ tab: "pay", txt: evL("급여명세서 확인하기", "Check and confirm your payslip") });
   if (!noPay && !EMP.preview) { myTcEnsure(v); if (EMP.tcs && myTcPers(v).some(p => !EMP.tcs.some(x => x.period_start === p.start))) todo.push({ tab: "pay", txt: evL("타임카드 사진 올리기", "Upload your time card photo") }); }
   if (!noPay && ack13?.date_ask_at && !ack13.requested_at && !(v.thirteenth || []).some(x => x.year === year)) todo.push({ tab: "pay", txt: evL("13월급 확인하고 요청하기", "Check and request your 13th month pay") });
+  if (!noPay && !emp.info?.recv) todo.push({ tab: "pay", txt: evL("급여 받는 방법 고르기 (현금 · GCash · Maya)", "Pick how you get paid (Cash · GCash · Maya)") });
   if (!noPay && v.sil_sum && !v.sil_sum.self_left_at && !v.sil_sum.sil_from) todo.push({ tab: "att", txt: evL("남은 SIL 적기", "Write your SIL days left") });
   if (!noPay && (EMP.warn || []).some(w => !w.ack_at)) todo.push({ tab: "warn", txt: evL("경고 사인 · IR 제출하기", "Sign the warning · hand in the IR") });
   const todoCard = todo.length ? h("div", { class: "card", id: "my-todo", style: "border:2px solid var(--accent)" }, h("h2", {}, "🔥 " + evL("먼저 할 것", "Do this first")),
@@ -1524,14 +1528,15 @@ function renderStaffHome() {
       ["est", "💰 " + evL("이번 급여 예상", "This pay estimate"), () => myEstCard(emp, v)],
       ["pay", "🧾 " + evL("급여명세서", "Payslips"), () => card(t("myPay"), payList, "my-pay-card")],
       ["adv", "💵 " + evL("가불 신청", "Cash advance"), () => myAdvTab(v, emp)[0]],
-      ["m13", "🎁 " + evL("13월급", "13th month pay"), () => my13Card(v, emp)]]),
+      ["m13", "🎁 " + evL("13월급", "13th month pay"), () => my13Card(v, emp)],
+      ["recv", "💳 " + evL("급여 받는 방법", "How you get paid"), () => myRecvPrefCard(v, emp)]]),
     ["shifts", "📋 " + evL("근무 기록", "Work record"), () => card(t("myShifts"), shifts, "my-shifts-card")],
     ...(noPay ? [] : [["abs", "🤒 " + evL("결석 알리기", "Report absence"), () => myAbsCard(v, emp)],
       ["equip", "🔧 " + evL("수리", "Repairs"), () => myEquipCard()],
       ["coe", "📄 " + evL("재직증명서 (COE)", "Certificate of employment (COE)"), () => myDocsTab(v, emp)[0]]]),
     ["info", "👤 " + evL("내 정보", "My info"), () => myInfoCard(emp)]];
   EMP.PIN = PIN;
-  const content = tab === "pay" ? [finalCard, myTcCard(v, emp), my13DateCard(v), myEstCard(emp, v), card(t("myPay"), payList, "my-pay-card"), card(t("myLedger"), ledList, "my-ledger-card"), ...myAdvTab(v, emp), my13Card(v, emp)]
+  const content = tab === "pay" ? [finalCard, myTcCard(v, emp), emp.info?.recv ? null : myRecvPrefCard(v, emp), my13DateCard(v), myEstCard(emp, v), card(t("myPay"), payList, "my-pay-card"), card(t("myLedger"), ledList, "my-ledger-card"), ...myAdvTab(v, emp), my13Card(v, emp), emp.info?.recv ? myRecvPrefCard(v, emp) : null]
     : tab === "att" ? (noPay ? [card(t("myShifts"), shifts, "my-shifts-card"), mySchedCard(v, emp)]
       : [mySilSelf(v.sil_sum, true), mySilCard(v), mySchedCard(v, emp), card(t("myShifts"), shifts, "my-shifts-card"), myAbsCard(v, emp), mentionsCard(v, false)])
     : tab === "warn" ? [warnBox()]
@@ -1697,6 +1702,68 @@ function my13DateCard(v) {
    (bonuses are inside the payroll); 13th month on the chosen date (Dec 24 when none) once requested. ---- */
 const RECV_FROM = "2026-11-15";
 // 13th month parts paid earlier (pr_13_part via pr_emp_view.parts13, owner 11/21)
+/* ---- 💳 받는 방법 — staff pick how they get salary and 13th month (owner 2026-12-01 "직원들이 뭘로 받을지 직접 정확하게").
+   Saved in pr_employees.info.recv via pr_emp_set_recv (supabase/pr_recv_pref.sql): unpaid payslips follow it at once, owner gets a push. ---- */
+function myRecvPrefCard(v, emp) {
+  const cur = emp.info?.recv || null;
+  const st = { pay: { via: "CASH", split: 0, rest: "CASH", ...(cur?.pay || {}) }, th13: { via: "CASH", split: 0, rest: "CASH", ...(cur?.th13 || cur?.pay || {}) } };
+  for (const k of ["pay", "th13"]) { st[k].split = +st[k].split || 0; if (!st[k].rest || st[k].rest === st[k].via) st[k].rest = st[k].via === "CASH" ? "GCASH" : "CASH"; st[k].on = st[k].split > 0; }
+  let same = !cur || JSON.stringify(cur.pay || {}) === JSON.stringify(cur.th13 || {});
+  const gIn = h("input", { type: "tel", id: "rp-gcash", value: emp.info?.gcash || "", placeholder: "09XXXXXXXXX", maxlength: 13, inputmode: "numeric", style: "width:160px" });
+  const mIn = h("input", { type: "tel", id: "rp-maya", value: emp.info?.maya || "", placeholder: "09XXXXXXXXX", maxlength: 13, inputmode: "numeric", style: "width:160px" });
+  const gRow = h("div", { class: "row", style: "align-items:center;gap:6px" }, h("b", {}, "📱 " + t("i_gcash")), gIn);
+  const mRow = h("div", { class: "row", style: "align-items:center;gap:6px" }, h("b", {}, "📱 " + t("i_maya")), mIn);
+  const box = h("div", { id: "rp-body" });
+  const out = k => st[k].on && st[k].split > 0 ? { via: st[k].via, split: st[k].split, rest: st[k].rest } : { via: st[k].via, split: null, rest: null };
+  const seg = (k, f, opts, id) => h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, opts.map(([val, lbl]) => h("button", { type: "button", id: `${id}-${val}`, class: "btn" + (st[k][f] === val ? " primary" : ""), style: "min-width:92px",
+    onclick: () => { st[k][f] = val; if (f === "via" && st[k].rest === val) st[k].rest = RECV_OPTS.find(([x]) => x !== val)[0]; draw(); } }, lbl)));
+  const block = (k, title) => {
+    const s = st[k], id = "rp-" + k;
+    const amt = h("input", { type: "number", id: id + "-amt", value: s.split || "", min: 1, step: 100, inputmode: "numeric", placeholder: "₱", style: "width:110px",
+      oninput: e => { s.split = Math.round((+e.target.value || 0) * 100) / 100; prev(); } });
+    return h("div", { style: title ? "padding:10px 0;border-top:1px dashed var(--line)" : "padding:0 0 10px" }, title ? h("b", { style: "display:block;margin-bottom:6px" }, title) : null,
+      seg(k, "via", RECV_OPTS, id),
+      h("label", { class: "check", style: "margin-top:8px" }, h("input", { type: "checkbox", id: id + "-split", checked: s.on, onchange: e => { s.on = e.target.checked; draw(); } }), evL("두 가지로 나눠 받기", "Split it in two (e.g. part GCash, the rest cash)")),
+      s.on ? h("div", { style: "margin:6px 0 0 4px;padding:8px;border-radius:8px;background:#F5F7FA" },
+        h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("span", {}, viaLabel(s.via)), amt, h("span", { class: "muted" }, evL("(정확한 금액)", "(exact amount)"))),
+        h("div", { style: "margin-top:6px" }, h("span", { style: "margin-right:6px" }, evL("나머지는", "The rest by")), seg(k, "rest", RECV_OPTS.filter(([x]) => x !== s.via), id + "-rest"))) : null);
+  };
+  const pv = h("div", { id: "rp-preview", style: "margin:10px 0;padding:8px 10px;border-radius:8px;background:#FFF4D6;font-size:14px" });
+  const used = () => new Set([out("pay"), same ? out("pay") : out("th13")].flatMap(x => [x.via, x.rest]).filter(Boolean));
+  const numOk = v => /^09\d{9}$/.test(String(v).replace(/\D/g, ""));
+  function prev() {
+    const fake = { info: { gcash: gIn.value.replace(/\D/g, ""), maya: mIn.value.replace(/\D/g, "") } };
+    pv.innerHTML = ""; pv.append(h("div", {}, h("b", {}, evL("급여: ", "Salary: ")), recvText(out("pay"), fake)), h("div", {}, h("b", {}, "13th month: "), recvText(same ? out("pay") : out("th13"), fake)));
+    const u = used(); gRow.style.display = u.has("GCASH") ? "" : "none"; mRow.style.display = u.has("MAYA") ? "" : "none";
+  }
+  function draw() {
+    box.innerHTML = "";
+    box.append(block("pay", "💰 " + evL("급여 (15일 · 30일)", "Salary (15th · 30th)")),
+      h("div", { style: "padding:10px 0;border-top:1px dashed var(--line)" }, h("b", { style: "display:block;margin-bottom:6px" }, "🎁 13th month"),
+        h("label", { class: "check" }, h("input", { type: "checkbox", id: "rp-same", checked: same, onchange: e => { same = e.target.checked; draw(); } }), evL("급여와 똑같이", "Same as salary"))),
+      same ? null : block("th13", null), gRow, mRow, pv);
+    prev();
+  }
+  const save = h("button", { class: "btn primary", type: "button", id: "rp-save", onclick: () => {
+    const p1 = out("pay"), p2 = same ? p1 : out("th13");
+    for (const [k, x] of [["pay", p1], ["th13", p2]]) if (st[k === "th13" && same ? "pay" : k].on && !(+x.split > 0)) return toast(evL("나눠 받을 금액을 넣어 주세요", "Enter the exact amount for the split"));
+    const u = used();
+    if (u.has("GCASH") && !numOk(gIn.value)) return toast(evL("GCash 번호를 정확히 (09로 시작 11자리)", "Enter your GCash number (11 digits, starts with 09)"));
+    if (u.has("MAYA") && !numOk(mIn.value)) return toast(evL("Maya 번호를 정확히 (09로 시작 11자리)", "Enter your Maya number (11 digits, starts with 09)"));
+    const fake = { info: { gcash: gIn.value.replace(/\D/g, ""), maya: mIn.value.replace(/\D/g, "") } };
+    confirmSheet(evL("이렇게 받을까요?", "Get paid like this?") + "\n\n" + evL("급여: ", "Salary: ") + recvText(p1, fake) + "\n13th month: " + recvText(p2, fake), async () => { save.disabled = true;
+      try { const r = await db.empSetRecv(EMP.no, EMP.pin, p1, p2, u.has("GCASH") ? gIn.value : null, u.has("MAYA") ? mIn.value : null);
+        if (!r.ok) throw new Error(r.err === "need_gcash" ? evL("GCash 번호를 확인해 주세요", "Check your GCash number") : r.err === "need_maya" ? evL("Maya 번호를 확인해 주세요", "Check your Maya number") : ["bad_via", "bad_rest", "bad_split"].includes(r.err) ? evL("받는 방법을 다시 확인해 주세요", "Check how you want to get paid") : pinErr(r.err));
+        toast(evL("저장했어요 · 사장님께 알렸어요", "Saved · the owner was told")); EMP.data = await db.empView(EMP.no, EMP.pin); renderStaffHome();
+      } catch (er) { toast(errMsg(er)); save.disabled = false; } }, { ask: true }); } }, "💾 " + evL("저장", "Save"));
+  draw();
+  const el = h("div", { class: "card", id: "my-recvpref", style: cur ? "" : "border:2px solid var(--gold)" }, h("h2", {}, "💳 " + evL("급여 받는 방법", "How you get paid")),
+    h("small", { class: "muted", style: "display:block" }, evL("직접 골라 주세요. 사장님이 이대로 줘요. 받기 전까지 언제든 바꿀 수 있어요.", "Pick it yourself — the owner pays you exactly like this. You can change it any time before you are paid.")),
+    cur ? h("div", { id: "rp-now", style: "margin-top:6px;font-size:13px" }, "✅ " + evL("지금: ", "Now: ") + evL("급여 ", "Salary ") + recvText(cur.pay, emp) + " · 13th " + recvText(cur.th13, emp)) : null,
+    box, save);
+  if (!cur) el.dataset.nofold = "1";   // not picked yet → stays open
+  return el;
+}
 const parts13Of = (v, year) => (v.parts13 || []).filter(p => p.year === year);
 const partsTxt = parts => evL("먼저 받음 ", "Received first ") + parts.map(p => `${fmtLvDay(p.paid_on)} ₱${money(p.amount)} ${viaLabel(slipVia(p.paid_via || ""))}`).join(", ");
 function myRecvCard(v) {
@@ -1725,7 +1792,7 @@ function myRecvCard(v) {
   if (ask13) {
     const a13 = ack || {};
     const amt = x13?.amount ?? a13.amount ?? proj13((v.payrolls || []).filter(p => (p.status === "paid" || p.shared) && p.result).map(p => ({ start: p.period_start, end: p.period_end, basic: +p.result.basicFor13th || 0 })), year, EMP.data?.employee || {}).amount;
-    const vSel = sel([["CASH", "Cash"], ["GCASH", "GCash"], ["MAYA", "Maya"]], x13?.paid_via && x13.paid_via !== "SAVINGBOX" ? x13.paid_via : "CASH", { id: "recv-13-via" });
+    const vSel = sel([["CASH", "Cash"], ["GCASH", "GCash"], ["MAYA", "Maya"]], x13?.paid_via && x13.paid_via !== "SAVINGBOX" ? x13.paid_via : recvPref(v.employee, "th13")?.via || "CASH", { id: "recv-13-via" });
     // owner 11/21 (June got ₱9,000 first): parts paid earlier are shown, card asks only for the rest
     const parts = x13 ? [] : parts13Of(v, year), partSum = parts.reduce((s, p) => s + +p.amount, 0);
     const rest = Math.max(0, Math.round((amt - partSum) * 100) / 100);
@@ -1952,7 +2019,8 @@ async function due13Card() {
         : h("span", {}, a?.amount != null ? h("span", { class: "pill draft" }, "✓ " + fmtLvDay(new Date(a.ack_at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }))) : h("span", { class: "pill draft" }, t("p13_notAck")),
             a?.date_ask_at && !pd ? h("span", { class: "pill " + (a.pay_date ? "paid" : "late"), style: "margin-left:4px;font-weight:700" }, a.pay_date ? tf("d13_adm", { d: fmtLvDay(a.pay_date) }) : t("d13_admAsk")) : null,
             !pd ? h("span", { class: "pill late", style: "margin-left:4px;font-weight:700" }, t("d13_admNoReq")) : null)),
-      h("td", {}, pd ? h("span", { class: "pill paid" }, `${t("c13_paid")} ₱${money(pd.amount)}`) : h("button", { class: "btn sm", type: "button", onclick: () => pay13(e, year, P.total, P.amount, P.monthAvg, P.oneYear) }, t("c13_pay")))));
+      h("td", {}, pd ? h("span", { class: "pill paid" }, `${t("c13_paid")} ₱${money(pd.amount)}`) : h("button", { class: "btn sm", type: "button", onclick: () => pay13(e, year, P.total, P.amount, P.monthAvg, P.oneYear) }, t("c13_pay")),
+        !pd ? h("div", { style: "font-size:12px;margin-top:3px" }, recvPref(e, "th13") ? "💳 " + recvText(recvPref(e, "th13"), e) : h("span", { class: "muted" }, "💳 " + evL("받는 방법 안 고름", "no method picked"))) : null)));
   }
   tb.append(h("tr", { class: "sum" }, h("td", {}, t("c13_total_row")), h("td", {}), h("td", { class: "r" }, h("b", {}, money(tot))), h("td", {}), h("td", {})));
   card.append(h("div", { class: "tbl" }, tb));
@@ -3038,7 +3106,7 @@ function defaultPay() {
     pay_type: "daily", daily_rate: +S.settings.min_wage || 718, monthly_rate: +S.settings.kitchen_monthly || 30000, allowance_per_day: 0,
     break_hours: +S.settings.break_hours || 1, days: [], late_minutes: 0, incentive: 0, other_deduction: 0,
     gov: { sss: !!S.settings.sss_on, philhealth: !!S.settings.philhealth_on, pagibig: !!S.settings.pagibig_on, share: +S.settings.gov_share || 0.5 },
-    ledger: [], paid_on: null, paid_via: null, pay_via: "CASH", pay_split: 0, pay_fee: 0, restDow: 1, fillShift: "8-18" };
+    ledger: [], paid_on: null, paid_via: null, pay_via: "CASH", pay_split: 0, pay_rest: "CASH", pay_fee: 0, pay_by: null, restDow: 1, fillShift: "8-18" };
 }
 function emptyDay(date) { return { date, shift: "", type: "off" }; }
 /* 1–15 payroll after a 31-day month: the previous month's 30th (day + night) and 31st come in as carried rows (소급 이월).
@@ -3091,14 +3159,15 @@ async function loadPay(P) {
     const row = await db.getPayroll(P.employee_id, P.start);
     if (row) {
       Object.assign(P, { id: row.id, status: row.status, daily_rate: +row.daily_rate, monthly_rate: +row.monthly_rate || +emp.monthly_rate, allowance_per_day: +row.allowance_per_day,
-        break_hours: +row.break_hours, late_minutes: row.late_minutes, incentive: +row.incentive, other_deduction: +row.other_deduction, gov: row.gov, paid_on: row.paid_on, paid_via: row.paid_via, shared_at: row.shared_at || null, ack_at: row.ack_at || null, note: row.note || "", result: row.result || null, pay_via: row.result?.payout?.via || row.paid_via || "CASH", pay_split: +(row.result?.payout?.split || 0), pay_fee: +(row.result?.payout?.fee || 0) });
+        break_hours: +row.break_hours, late_minutes: row.late_minutes, incentive: +row.incentive, other_deduction: +row.other_deduction, gov: row.gov, paid_on: row.paid_on, paid_via: row.paid_via, shared_at: row.shared_at || null, ack_at: row.ack_at || null, note: row.note || "", result: row.result || null, pay_via: row.result?.payout?.via || row.paid_via || "CASH", pay_split: +(row.result?.payout?.split || 0), pay_rest: row.result?.payout?.rest || "CASH", pay_fee: +(row.result?.payout?.fee || 0), pay_by: row.result?.payout?.by || null });
+      if (row.status !== "paid" && !row.result?.payout && recvPref(emp, "pay")) Object.assign(P, prefPay(recvPref(emp, "pay")));   // 💳 staff choice (owner 12/01)
       if (row.status !== "paid") P.gov = { share: 0.5, ...(row.gov || {}), fixed: govFixedOf(emp) };   // saved payroll: keep the ticks as saved
       const byDate = Object.fromEntries((row.days || []).map(d => [d.date, d]));
       if (row.status === "paid") { P.end = row.period_end; P.days = (row.days || []).slice(); }   // paid: exactly what was paid (old 16–31 periods too)
       else P.days = [...await carryRows(P, emp, row.days), ...dates.map(d => byDate[d] && !byDate[d].carry ? byDate[d] : emptyDay(d))];
     } else {
       Object.assign(P, { id: null, status: "draft", break_hours: breakFor(emp, S.settings.break_hours), daily_rate: +emp.daily_rate, monthly_rate: +emp.monthly_rate || +S.settings.kitchen_monthly, allowance_per_day: +emp.allowance_per_day || 0,
-        late_minutes: 0, incentive: 0, other_deduction: 0, paid_on: null, paid_via: null, shared_at: null, note: "", result: null, pay_via: emp.info?.gcash ? "GCASH" : "CASH", pay_split: 0, pay_fee: 0,
+        late_minutes: 0, incentive: 0, other_deduction: 0, paid_on: null, paid_via: null, shared_at: null, note: "", result: null, pay_via: emp.info?.gcash ? "GCASH" : "CASH", pay_split: 0, pay_rest: "CASH", pay_fee: 0, pay_by: null, ...prefPay(recvPref(emp, "pay")),
         gov: govFor(emp, { sss: !!S.settings.sss_on, philhealth: !!S.settings.philhealth_on, pagibig: !!S.settings.pagibig_on, share: +S.settings.gov_share || 0.5 }, P.end) });
       // 새 급여: 스케줄표(계획) 기준으로 미리 채움 — 실제 출퇴근은 "앱 출퇴근 불러오기"로 덮어쓰기
       let plan = {}; try { plan = Object.fromEntries((await db.cashbookShifts(P.carry[0] || P.start, P.end)).filter(r => String(r.staff_name || "").trim().toLowerCase() === String(emp.name).trim().toLowerCase() && r.shift).map(r => [r.day, r.shift])); } catch { }
@@ -3243,23 +3312,32 @@ async function renderPay() {
     if (!locked || !P.id || !P.result) return refresh();
     try { await db.savePayroll({ id: P.id, result: { ...P.result, payout: payoutOf(P, P.result, emp) }, ...(P.status === "paid" ? { paid_via: P.pay_via } : {}) }); toast(t("saved")); await re(); } catch (e) { toast(errMsg(e)); }
   }
-  const payViaSel = sel(PAY_OPTS, P.pay_via || "CASH", { disabled: !owner, onchange: e => { P.pay_via = e.target.value; if (!WALLET_FEE.includes(P.pay_via)) P.pay_fee = 0; savePayout(); } });
+  const payViaSel = sel(PAY_OPTS, P.pay_via || "CASH", { disabled: !owner, onchange: e => { P.pay_via = e.target.value; P.pay_by = null; if (![P.pay_via, P.pay_rest].some(v => WALLET_FEE.includes(v))) P.pay_fee = 0; savePayout(); } });
+  const restSel = sel(PAY_OPTS, P.pay_rest || "CASH", { id: "pRest", disabled: !owner, style: "width:auto", onchange: e => { P.pay_rest = e.target.value; P.pay_by = null; if (![P.pay_via, P.pay_rest].some(v => WALLET_FEE.includes(v))) P.pay_fee = 0; savePayout(); } });
+  // 💳 what the employee chose (owner 2026-12-01) — the payout follows it; owner can still change it here (e.g. no GCash balance)
+  const myPref = recvPref(emp, "pay");
+  const prefLine = h("div", { id: "pPref", style: "font-size:13px;margin:2px 0" });
+  const drawPref = () => { prefLine.innerHTML = ""; prefLine.append(myPref ? h("span", { style: samePayout(P, myPref) ? "color:var(--ok,#1a7f37)" : "color:var(--bad);font-weight:700" },
+      "💳 " + evL("직원이 고른 방법: ", "Employee chose: ") + recvText(myPref, emp, R.net) + (samePayout(P, myPref) ? " ✓" : " — " + evL("지금 지급 방법과 달라요", "differs from the payout below")),
+      !samePayout(P, myPref) && owner ? h("button", { class: "btn sm", type: "button", style: "margin-left:6px", onclick: () => { Object.assign(P, prefPay(myPref)); payViaSel.value = P.pay_via; restSel.value = P.pay_rest; splitIn.value = P.pay_split || ""; savePayout(); } }, evL("직원 선택대로", "Use employee's choice")) : null)
+    : h("span", { class: "muted" }, "💳 " + evL("직원이 아직 받는 방법을 안 골랐어요", "Employee has not picked how to receive yet"))); };
   // GCash · Maya 송금 수수료 (사장님 2026-11-21) — 직원 실수령은 그대로, 캐시북에서 같은 계좌에서 같이 빠짐
   const feeIn = h("input", { type: "number", id: "pFee", value: P.pay_fee || "", step: 1, min: 0, placeholder: "0", style: "width:80px", disabled: !owner, oninput: e => { P.pay_fee = +e.target.value || 0; if (!locked) refresh(); }, onchange: () => { if (locked) savePayout(); } });
   const feeBox = h("span", { class: "row", id: "pFeeBox", style: "gap:6px" }, h("span", { class: "muted" }, t("payFee")), feeIn);
-  const splitIn = h("input", { type: "number", id: "pSplit", value: P.pay_split, step: 100, min: 0, disabled: !owner, oninput: e => { P.pay_split = +e.target.value || 0; if (!locked) refresh(); }, onchange: () => { if (locked) savePayout(); } });
+  const splitIn = h("input", { type: "number", id: "pSplit", value: P.pay_split, step: 100, min: 0, disabled: !owner, oninput: e => { P.pay_split = +e.target.value || 0; P.pay_by = null; if (!locked) refresh(); }, onchange: () => { if (locked) savePayout(); } });
   const ded = h("div", { class: "card" }, h("h2", {}, t("deductions")),
     h("div", { class: "grid2" }, adjFields),
     h("div", { class: "row" }, h("b", {}, t("ledgerAuto")), h("span", { class: "sp" }), emp && h("button", { class: "btn sm", type: "button", onclick: () => ledgerForm({ employee_id: emp.id, kind: "advance", biz_date: P.end, amount: "" }, re) }, "+ " + t("led_add"))),
     P.ledger.length ? ledList : h("span", { class: "muted" }, t("none")),
-    h("div", { class: "row" }, h("b", {}, t("payout")), payViaSel, h("span", { class: "muted" }, t("payoutSplit")), splitIn, feeBox, h("span", { class: "muted", id: "payRest" })), h("small", { class: "muted" }, t("payoutHelp")),
+    h("div", { class: "row" }, h("b", {}, t("payout")), payViaSel, h("span", { class: "muted" }, t("payoutSplit")), splitIn, h("span", { class: "muted" }, evL("나머지", "rest")), restSel, feeBox, h("span", { class: "muted", id: "payRest" })), prefLine, h("small", { class: "muted" }, t("payoutHelp")),
     h("div", { class: "row" }, h("b", {}, t("gov")), shareSel), h("div", { class: "row" }, govBox("sss", "SSS"), govBox("philhealth", "PhilHealth"), govBox("pagibig", "Pag-IBIG")), h("small", { class: "muted" }, t("govHelp")));
 
   // --- result ---
   const tbl = h("table");
   function drawResult() { const pr = document.getElementById("payRest"), po = payoutOf(P, R, emp), fb = document.getElementById("pFeeBox");
-    if (fb) fb.style.display = WALLET_FEE.includes(P.pay_via) ? "" : "none";
-    if (pr) pr.textContent = (P.pay_split > 0 && P.pay_via !== "CASH" ? `→ ${payoutText(po, emp)}` : "") + (po.fee ? ` · ${tf("payFeeTot", { v: viaLabel(po.via), a: money(Math.round((+po.parts[0].amount + po.fee) * 100) / 100) })}` : ""); tbl.innerHTML = ""; tbl.append(...resultRows(R, P)); document.getElementById("barNet").textContent = money(R.net); for13.textContent = `${t("for13")}: ₱${money(R.basicFor13th)}`; }
+    const wp = po.parts.find(x => WALLET_FEE.includes(x.via));
+    if (fb) fb.style.display = wp ? "" : "none";
+    if (pr) pr.textContent = (po.parts.length > 1 ? `→ ${payoutText(po, emp)}` : "") + (po.fee && wp ? ` · ${tf("payFeeTot", { v: viaLabel(wp.via), a: money(Math.round((+wp.amount + po.fee) * 100) / 100) })}` : ""); drawPref(); tbl.innerHTML = ""; tbl.append(...resultRows(R, P)); document.getElementById("barNet").textContent = money(R.net); for13.textContent = `${t("for13")}: ₱${money(R.basicFor13th)}`; }
   const for13 = h("small", { class: "muted" });
   const result = h("div", { class: "card" }, h("h2", {}, t("result")), h("div", { class: "tbl" }, tbl), for13);
 
@@ -3297,7 +3375,7 @@ async function renderPay() {
     const [fIn, fField] = feeField(vIn, P.pay_fee, "paidFee");
     const close = sheet([h("h3", {}, t("markPaid")), h("div", { class: "grid2" }, field(t("paidOn"), dIn), field(t("paidVia"), vIn), fField),
       h("div", { class: "row" }, h("span", { class: "sp" }), h("button", { class: "btn", onclick: () => close() }, t("cancel")), h("button", { class: "btn primary", onclick: async () => { close();
-        P.pay_via = vIn.value; P.pay_fee = WALLET_FEE.includes(vIn.value) ? +fIn.value || 0 : 0;
+        P.pay_via = vIn.value; P.pay_fee = WALLET_FEE.includes(vIn.value) ? +fIn.value || 0 : (+P.pay_split > 0 && WALLET_FEE.includes(P.pay_rest) && P.pay_rest !== vIn.value ? P.pay_fee : 0);
         await save(true, { paid_on: dIn.value, paid_via: vIn.value }); } }, t("markPaid")))]);
   }
   async function unpay() { try { await db.savePayroll({ id: P.id, status: "draft", paid_on: null, paid_via: null }); await re(); } catch (e) { toast(errMsg(e)); } }
@@ -3880,12 +3958,25 @@ function feeField(vIn, val, id) {
   return [fIn, f];
 }
 function payoutOf(P, R, emp) {
-  const via = P.pay_via || P.paid_via || "CASH", net = +R.net || 0, split = Math.min(net, Math.max(0, +P.pay_split || 0));
-  const parts = via !== "CASH" && split > 0 && split < net ? [{ via, amount: split }, { via: "CASH", amount: Math.round((net - split) * 100) / 100 }] : [{ via, amount: net }];
-  const fee = WALLET_FEE.includes(via) && net > 0 ? Math.round(Math.max(0, +P.pay_fee || 0) * 100) / 100 : 0;
-  if (fee) parts[0].fee = fee;   // 캐시북 줄의 수수료 (같은 계좌에서 같이 빠짐) — 명세서·실수령엔 안 들어감
-  return { via, split: via !== "CASH" ? split : 0, parts, ...(fee ? { fee } : {}) };
+  const via = P.pay_via || P.paid_via || "CASH", rest = P.pay_rest || "CASH", net = +R.net || 0, split = Math.min(net, Math.max(0, +P.pay_split || 0));
+  const parts = via !== rest && split > 0 && split < net ? [{ via, amount: split }, { via: rest, amount: Math.round((net - split) * 100) / 100 }] : [{ via, amount: net }];
+  const w = parts.find(x => WALLET_FEE.includes(x.via));
+  const fee = w && net > 0 ? Math.round(Math.max(0, +P.pay_fee || 0) * 100) / 100 : 0;
+  if (fee) w.fee = fee;   // 캐시북 줄의 수수료 (같은 계좌에서 같이 빠짐) — 명세서·실수령엔 안 들어감
+  return { via, split: parts.length > 1 ? split : 0, rest, parts, ...(fee ? { fee } : {}), ...(P.pay_by ? { by: P.pay_by } : {}) };
 }
+/* ---- 💳 받는 방법 — staff choose themselves (owner 2026-12-01). emp.info.recv = { pay: {via, split, rest}, th13: {...}, at } (supabase/pr_recv_pref.sql) ---- */
+const RECV_OPTS = [["CASH", "💵 Cash"], ["GCASH", "📱 GCash"], ["MAYA", "📱 Maya"]];
+const recvPref = (emp, kind) => emp?.info?.recv?.[kind] || null;
+function recvText(pr, emp, net) {
+  if (!pr) return "";
+  const acct = v => v === "GCASH" && emp?.info?.gcash ? ` (${emp.info.gcash})` : v === "MAYA" && emp?.info?.maya ? ` (${emp.info.maya})` : "";
+  if (+pr.split > 0 && pr.rest && (net == null || +pr.split < net)) return `${viaLabel(pr.via)}${acct(pr.via)} ₱${money(pr.split)} + ${evL("나머지", "the rest")} ${viaLabel(pr.rest)}${acct(pr.rest)}`;
+  return `${evL("전부", "All")} ${viaLabel(pr.via)}${acct(pr.via)}`;
+}
+// staff choice → the fields payoutOf reads
+const prefPay = pr => pr ? { pay_via: pr.via, pay_split: +pr.split > 0 ? +pr.split : 0, pay_rest: pr.rest || "CASH", pay_by: "staff" } : {};
+const samePayout = (P, pr) => !pr || (P.pay_via === pr.via && (+pr.split > 0 ? +P.pay_split === +pr.split && (P.pay_rest || "CASH") === pr.rest : !(+P.pay_split > 0) || (P.pay_rest || "CASH") === P.pay_via));
 // Payslips (what staff see / sign) show Saving box as Cash; the owner screens keep the real method.
 const slipVia = v => v === "SAVINGBOX" ? "CASH" : v;
 function slipPayout(po) {
@@ -3895,7 +3986,7 @@ function slipPayout(po) {
 }
 function payoutText(po, emp) {
   if (!po || !po.parts) return "";
-  const acct = v => v === "GCASH" && emp?.info?.gcash ? ` ${emp.info.gcash}` : v === "METROBANK" && emp?.info?.bank_acct ? ` ${emp.info.bank_acct}` : "";
+  const acct = v => v === "GCASH" && emp?.info?.gcash ? ` ${emp.info.gcash}` : v === "MAYA" && emp?.info?.maya ? ` ${emp.info.maya}` : v === "METROBANK" && emp?.info?.bank_acct ? ` ${emp.info.bank_acct}` : "";
   return po.parts.map(x => `${viaLabel(x.via)}${acct(x.via)} ₱${money(x.amount)}`).join(" + ");
 }
 /* ---- batch print: all payslips of a period, tiled 2 × 3 per A4 (6 per sheet) ---- */
@@ -4083,13 +4174,28 @@ async function pay13(e, year, total, amount, monthAvg = 0, oneYear = false, pre 
   const dIn = h("input", { type: "date", id: "p13On", value: pre.date || today() });
   const full = oneYear === true && monthAvg ? monthAvg : amount;   // 1년 이상 → 월평균, 1년 미만·퇴사 정산 → ÷12
   const def = Math.max(0, Math.round(((pre.amount ?? full) - partSum) * 100) / 100);   // owner 11/21 (June): staff-confirmed amount also minus parts paid earlier
-  const vIn = sel(PAY_OPTS, pre.via || "CASH", { id: "p13Via" });
+  const pref = recvPref(e, "th13");   // 💳 staff choice (owner 2026-12-01)
+  const vIn = sel(PAY_OPTS, pre.via || pref?.via || "CASH", { id: "p13Via" });
   const aIn = h("input", { type: "number", id: "p13Amt", value: def, step: 1, min: 0 });
   const [fIn, fField] = feeField(vIn, 0, "p13Fee");
+  const dateOk = () => { if (!dIn.value || !(+aIn.value > 0)) { toast(evL("금액·날짜를 넣어 주세요", "Enter amount and date")); return false; } return true; };
+  // split choice (e.g. GCash ₱5,000 + rest cash) → two records: a part (pr_13_part) + the final rest (pr_thirteenth), both go to the cash book
+  const splitBtn = pref && +pref.split > 0 && pref.rest && !pre.via ? h("button", { class: "btn", type: "button", id: "p13Split", onclick: async () => {
+      if (!dateOk()) return; const tot = +aIn.value;
+      if (!(+pref.split < tot)) { vIn.value = pref.via; vIn.dispatchEvent(new Event("change")); return toast(evL(`₱${money(pref.split)}보다 적어서 전부 ${viaLabel(pref.via)}로 — 확인 후 저장하세요`, `Less than ₱${money(pref.split)} → all by ${viaLabel(pref.via)}; check and save`)); }
+      const fee = +fIn.value > 0 ? +fIn.value : null;
+      try {
+        await db.save13Part({ employee_id: e.id, year, amount: +pref.split, paid_on: dIn.value, paid_via: pref.via, fee: WALLET_FEE.includes(pref.via) ? fee : null, note: evL("직원 선택 (나눠 받기)", "employee's choice (split)") });
+        const restAmt = Math.round((tot - +pref.split) * 100) / 100, sum = partSum + +pref.split;
+        await db.saveThirteenth({ employee_id: e.id, year, basic_total: total, amount: restAmt, paid_on: dIn.value, paid_via: pref.rest, fee: WALLET_FEE.includes(pref.rest) && !WALLET_FEE.includes(pref.via) ? fee : null, note: `일부 먼저 ₱${money(sum)} · 합계 ₱${money(sum + restAmt)}` });
+        toast(t("saved")); close(); render();
+      } catch (er) { toast(errMsg(er)); } } }, "💳 " + evL(`직원 선택대로 저장: ${viaLabel(pref.via)} ₱${money(pref.split)} + 나머지 ${viaLabel(pref.rest)}`, `Save as chosen: ${viaLabel(pref.via)} ₱${money(pref.split)} + rest ${viaLabel(pref.rest)}`)) : null;
   const close = sheet([h("h3", {}, `${e.name} · ${year} ${t("tab_13")}`), h("p", { class: "muted" }, oneYear === true ? `${t("c13_avg")} ₱${money(monthAvg)}` : oneYear === false ? `${t("c13_total")} ₱${money(total)} ÷ 12 = ₱${money(amount)}` : `${t("c13_total")} ₱${money(total)} ÷ 12 = ₱${money(amount)} · ${t("c13_avg")} ₱${money(monthAvg)}`),
     oneYear === null && monthAvg ? h("div", { class: "row", style: "gap:6px" }, h("button", { class: "btn sm ghost", type: "button", onclick: () => { aIn.value = amount; } }, "÷12"), h("button", { class: "btn sm ghost", type: "button", onclick: () => { aIn.value = monthAvg; } }, t("c13_avg"))) : null,
     partSum ? h("p", { style: "font-weight:700;color:var(--bad)" }, evL(`먼저 준 일부 −₱${money(partSum)} (${parts.map(x => fmtLvDay(x.paid_on) + " ₱" + money(x.amount)).join(", ")}) → 이번에 줄 나머지`, `Paid earlier −₱${money(partSum)} (${parts.map(x => fmtLvDay(x.paid_on) + " ₱" + money(x.amount)).join(", ")}) → pay the rest now`)) : null,
+    h("p", { id: "p13Pref", style: "margin:4px 0;font-weight:700" }, pref ? "💳 " + evL("직원이 고른 방법: ", "Employee chose: ") + recvText(pref, e) : h("span", { class: "muted" }, "💳 " + evL("직원이 받는 방법을 안 골랐어요", "Employee has not picked how to receive"))),
     h("div", { class: "grid2" }, field(t("c13_amount"), aIn), field(t("paidOn"), dIn), field(t("paidVia"), vIn), fField),
+    splitBtn ? h("div", { class: "row" }, splitBtn) : null,
     h("div", { class: "row" }, h("span", { class: "sp" }), h("button", { class: "btn", onclick: () => close() }, t("cancel")), h("button", { class: "btn primary", onclick: async () => { try {
       await db.saveThirteenth({ employee_id: e.id, year, basic_total: total, amount: +aIn.value, paid_on: dIn.value, paid_via: vIn.value, fee: WALLET_FEE.includes(vIn.value) && +fIn.value > 0 ? +fIn.value : null, note: partSum ? `일부 먼저 ₱${money(partSum)} · 합계 ₱${money(partSum + +aIn.value)}` : null }); toast(t("saved")); close(); render(); } catch (er) { toast(errMsg(er)); } } }, t("c13_pay")))]);
 }
