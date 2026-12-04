@@ -192,7 +192,7 @@ grant execute on function public.cb_change_skip(date, text, jsonb) to authentica
 
 -- 급여 앱: 바꿔 준 직원이 답하기
 create or replace function public.pr_emp_exchanges(p_no text, p_pin text)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public as $$
 declare c record;
 begin
   select * into c from public.pr_emp_check(p_no, p_pin);

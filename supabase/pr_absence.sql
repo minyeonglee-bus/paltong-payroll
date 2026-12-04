@@ -81,7 +81,7 @@ grant execute on function public.pr_emp_absence_cancel(text, text, uuid) to anon
 
 -- 직원: 내 결석 (최근 60일 + 앞으로) · 사진은 장수만
 create or replace function public.pr_emp_absences(p_no text, p_pin text)
-returns jsonb language plpgsql stable security definer set search_path to 'public', 'extensions' as $$
+returns jsonb language plpgsql security definer set search_path to 'public', 'extensions' as $$
 declare c record;
 begin
   select * into c from public.pr_emp_check(p_no, p_pin);
