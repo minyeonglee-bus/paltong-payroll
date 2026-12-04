@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-04q",
+    ko: ["❓ 사장님 질문 창: 사장님이 몇몇 직원에게 짧은 질문을 보낼 수 있어요. 앱을 열면 창이 뜨고, 하나를 골라 [보내기]를 누르면 끝나요. '잘 모르겠음' 같은 항목은 이유를 꼭 적어야 해요."],
+    en: ["❓ Owner question: the owner can send a short question to some staff. It pops up when you open the app — pick one answer and press [Send]. Some answers (like 'I'm not sure') need a reason."] },
   { id: "2026-12-01c",
     ko: ["💳 급여 받는 방법을 직접 골라요: 급여 탭 → [💳 급여 받는 방법]에서 급여와 13th month를 현금 · GCash · Maya 중 고르고, 나눠 받을 수도 있어요 (예: GCash ₱5,000 + 나머지 현금). GCash · Maya는 번호를 정확히 적어 주세요. 사장님이 이대로 줘요. 받기 전까지 언제든 바꿀 수 있어요."],
     en: ["💳 Pick how you get paid: Payroll tab → [💳 How you get paid]. Choose Cash · GCash · Maya for your salary and your 13th month — you can also split it (e.g. GCash ₱5,000 + the rest cash). For GCash · Maya, enter your number exactly. The owner pays you like this. You can change it any time before you are paid."] },
@@ -1116,8 +1119,30 @@ const cutSeenKey = n => "pr_notice_cut_" + (EMP.no || "") + "_" + n.id;
 // positions가 있으면 그 직책 직원에게만 (예: 하루 마감 공지 = 홀 직원 waiter만)
 // emp_nos가 있으면 그 직원 번호만 (예: 정부기여금 미가입 동의 = 6명)
 const forEmp = (n, emp) => (!n.positions || n.positions.includes(emp?.position)) && (!n.emp_nos || n.emp_nos.includes(emp?.emp_no));
+// ❓ owner question popup (owner 2026-12-04 · supabase/pr_question.sql): locked until answered; a choice with reason:true needs a written reason.
+function questionSheet(q) {
+  const L = o => o ? (o[lang] || o.en || "") : "";
+  let pick = null;
+  const why = h("textarea", { id: "q-reason", rows: 3, style: "width:100%;margin-top:8px;font-size:15px", placeholder: evL("이유를 적어 주세요", "Write the reason"), hidden: true });
+  const send = h("button", { class: "btn primary", type: "button", id: "q-send", disabled: true, style: "width:100%;padding:12px;font-size:16px;margin-top:10px" }, evL("보내기", "Send"));
+  const btns = q.choices.map(c => h("button", { class: "btn", type: "button", "data-key": c.key, style: "width:100%;padding:12px;font-size:16px;margin:4px 0;text-align:left",
+    onclick: e => { pick = c; btns.forEach(b => b.classList.toggle("primary", b === e.currentTarget)); why.hidden = !c.reason; send.disabled = false; if (c.reason) why.focus(); } }, L(c)));
+  let close;
+  send.onclick = async () => {
+    if (!pick) return;
+    if (pick.reason && why.value.trim().length < 5) { toast(evL("이유를 적어 주세요", "Please write the reason")); why.focus(); return; }
+    try { send.disabled = true; const r = await db.empQuestionAnswer(EMP.no, EMP.pin, q.id, pick.key, pick.reason ? why.value.trim() : null);
+      if (!r.ok) throw new Error(r.err === "need_reason" ? evL("이유를 적어 주세요", "Please write the reason") : pinErr(r.err, "noData"));
+      toast(evL("보냈어요. 고마워요", "Sent. Thank you")); close(); checkNotices().then(shown => { if (!shown) { const f = EMP.afterNotice; EMP.afterNotice = null; if (f) f(); } });
+    } catch (e) { send.disabled = false; toast(errMsg(e)); } };
+  close = sheet([h("div", { id: "question-pop" }, h("h3", { style: "margin-top:0" }, "❓ " + L(q.title)),
+    q.body ? h("p", { style: "font-size:15px;line-height:1.55;white-space:pre-line" }, L(q.body)) : null,
+    ...btns, why, send)], { lock: true });
+}
 async function checkNotices() {
   if (EMP.preview) return false;
+  try { const qr = await db.empQuestionGet(EMP.no, EMP.pin);
+    if (qr?.ok && qr.questions?.length) { if (!document.querySelector("#question-pop")) questionSheet(qr.questions[0]); return true; } } catch { }
   let r; try { r = await db.empNoticeGet(EMP.no, EMP.pin); } catch { return false; }
   if (!r?.ok) return false;
   EMP.notices = r.acks || []; EMP.noticeLater ||= {}; if (r.news_seen && r.news_seen > (EMP.newsSeen || "")) EMP.newsSeen = r.news_seen;

@@ -179,6 +179,8 @@ export async function empEquipAct(no, pin, act, id, x = {}) { return must(await 
 export async function empEquipCb(no, pin, entry, ans, issue) { return must(await sb.rpc("pr_emp_equip_cb", { p_no: String(no).trim(), p_pin: String(pin), p_entry: entry, p_ans: ans, p_issue: issue || null })); }
 export async function equipAdmin() { return must(await sb.rpc("pr_equip_admin")); }
 export async function equipWaive(id, note) { return must(await sb.rpc("pr_equip_waive", { p_id: id, p_note: note || null })); }
+export async function empQuestionGet(no, pin) { return must(await sb.rpc("pr_emp_question_get", { p_no: String(no).trim(), p_pin: String(pin) })); }
+export async function empQuestionAnswer(no, pin, id, choice, reason) { return must(await sb.rpc("pr_emp_question_answer", { p_no: String(no).trim(), p_pin: String(pin), p_id: id, p_choice: choice, p_reason: reason || null })); }
 export async function empNoticeGet(no, pin) { return must(await sb.rpc("pr_emp_notice_get", { p_no: String(no).trim(), p_pin: String(pin) })); }
 export async function empNewsSeen(no, pin, id) { return must(await sb.rpc("pr_emp_news_seen", { p_no: String(no).trim(), p_pin: String(pin), p_id: id })); }
 export async function empNewsAck(no, pin, ids) { return must(await sb.rpc("pr_emp_news_ack", { p_no: String(no).trim(), p_pin: String(pin), p_ids: ids })); }
