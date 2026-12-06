@@ -176,3 +176,10 @@ if (ps2("18-4", "18:12-04:00", 60, true) !== "18-4" || ps2("18-4", "18:12-04:00"
   const m = compute([{ date: "2026-11-20", shift: "", type: "excused" }, { date: "2026-11-21", shift: "", type: "absent" }], { payType: "monthly", monthly: 30000, monthlyBasic: 25945 });
   assert.equal(m.excusedPay, 0); near(m.absentDed, 25945 / MONTHLY_FACTOR, "monthly absent"); assert.equal(m.absentDays, 1);
   console.log("absence tests OK"); }
+
+// leave policy 2027 (owner 2026-12-06): approved sick / bereavement → excusedUnpaid = unpaid, NOT absent (monthly: deducted)
+{ const r = computePayroll([{ date: "2027-01-20", shift: "", type: "excusedUnpaid" }, { date: "2027-01-21", shift: "8-18", type: "regular" }], { daily: 700 });
+  assert.equal(r.unpaidDays, 1); assert.equal(r.absentDays, 0); assert.equal(r.excusedPay, 0); assert.equal(r.unpaidDed, 0); near(r.gross, 700, "daily unpaid leave");
+  const m = compute([{ date: "2027-01-20", shift: "", type: "excusedUnpaid" }], { payType: "monthly", monthly: 30000, monthlyBasic: 25945 });
+  assert.equal(m.absentDays, 0); assert.equal(m.unpaidDays, 1); near(m.unpaidDed, 25945 / MONTHLY_FACTOR, "monthly unpaid leave"); near(m.gross, 15000 - 25945 / MONTHLY_FACTOR, "monthly gross");
+  console.log("unpaid leave tests OK"); }

@@ -51,15 +51,16 @@ export const DAY_TYPES = {
   holidayOff:  { pay: 1.00, ot: 0,    worked: false, paidDay: true }, // regular holiday not worked → 1 daily (e.g. 1/1)
   sil:         { pay: 1.00, ot: 0,    worked: false, paidDay: true }, // SIL / paid leave → 1 daily
   excused:     { pay: 1.00, ot: 0,    worked: false, paidDay: true }, // absence with proof approved (sick / bereavement) → 1 daily, not SIL (owner 11/17)
+  excusedUnpaid: { pay: 0,  ot: 0,    worked: false, unpaid: true },  // from 2027-01-01: approved sick (≤5/yr) / bereavement → unpaid but NOT an attendance problem (owner 12/6)
   absent:      { pay: 0,    ot: 0,    worked: false, absent: true },  // unexcused absence (monthly: deducted; daily: unpaid, counted)
   off:         { pay: 0,    ot: 0,    worked: false },
 };
 // which day types each scheme offers in the roster
 export const DAY_TYPES_FOR = {
-  contract: { daily:   ["regular", "rest", "special", "specialRest", "holiday", "holidayRest", "holidayOff", "sil", "excused", "absent", "off"],
-              monthly: ["regular", "rest", "special", "specialRest", "holiday", "holidayRest", "holidayOff", "sil", "excused", "absent", "off"] },
-  paper:    { daily:   ["regular", "half", "special", "holiday", "holidayOff", "sil", "excused", "absent", "off"],
-              monthly: ["regular", "half", "special", "holiday", "holidayOff", "sil", "excused", "absent", "off"] },
+  contract: { daily:   ["regular", "rest", "special", "specialRest", "holiday", "holidayRest", "holidayOff", "sil", "excused", "excusedUnpaid", "absent", "off"],
+              monthly: ["regular", "rest", "special", "specialRest", "holiday", "holidayRest", "holidayOff", "sil", "excused", "excusedUnpaid", "absent", "off"] },
+  paper:    { daily:   ["regular", "half", "special", "holiday", "holidayOff", "sil", "excused", "excusedUnpaid", "absent", "off"],
+              monthly: ["regular", "half", "special", "holiday", "holidayOff", "sil", "excused", "excusedUnpaid", "absent", "off"] },
 };
 export const dayTypesFor = (scheme, payType) => (DAY_TYPES_FOR[scheme] || DAY_TYPES_FOR.contract)[payType === "monthly" ? "monthly" : "daily"];
 
@@ -115,7 +116,7 @@ export function computePayroll(days, opts) {
   const latePenalty = paper && opts.latePenalty !== false;
   const ndRate = paper ? 0 : ND_RATE;
 
-  let basic = 0, premium = 0, otPay = 0, ndPay = 0, silPay = 0, holidayOffPay = 0, absentDed = 0, excusedPay = 0;
+  let basic = 0, premium = 0, otPay = 0, ndPay = 0, silPay = 0, holidayOffPay = 0, absentDed = 0, excusedPay = 0, unpaidDed = 0, unpaidDays = 0;
   let daysWorked = 0, halfDays = 0, hoursWorked = 0, otHours = 0, ndHours = 0, silDays = 0, holidayOffDays = 0, absentDays = 0, mpvDays = 0, mpvPay = 0, excusedDays = 0;
   const rows = [];
   for (const d of days || []) {
@@ -128,6 +129,8 @@ export function computePayroll(days, opts) {
     if (t.paidDay) {
       if (!isMonthly) base = daily;                       // monthly: already inside the fixed salary
       if (d.type === "sil") { silPay += base; silDays++; if (d.mpv) { mpvPay += base; mpvDays++; } /* mpv = monthly paid vacation §3.2, part of silPay */ } else if (d.type === "excused") { excusedPay += base; excusedDays++; } else { holidayOffPay += base; holidayOffDays++; }
+    } else if (t.unpaid) {
+      unpaidDays++; if (isMonthly) unpaidDed += daily;    // excused but unpaid: monthly deducted like an absence, not counted as absent
     } else if (t.absent) {
       absentDays++; if (isMonthly) absentDed += daily;    // monthly: pro-rata deduction
     } else if (t.worked && (paper || sh.reg > 0)) {
@@ -145,7 +148,7 @@ export function computePayroll(days, opts) {
       if (d.type === "half") halfDays++; else daysWorked++;
       hoursWorked += paper ? sh.span : sh.reg; otHours += ot; ndHours += nd;
     }
-    rows.push({ date: d.date, shift: d.shift || "", ...(d.card ? { card: d.card } : {}), type: d.type || "regular", hours: paper ? sh.span : r2(sh.reg), ot: r2(ot), nd: r2(nd), amount: r2(base + extra + otp + ndp - (t.absent && isMonthly ? daily : 0)) });
+    rows.push({ date: d.date, shift: d.shift || "", ...(d.card ? { card: d.card } : {}), type: d.type || "regular", hours: paper ? sh.span : r2(sh.reg), ot: r2(ot), nd: r2(nd), amount: r2(base + extra + otp + ndp - ((t.absent || t.unpaid) && isMonthly ? daily : 0)) });
   }
   if (isMonthly) basic = monthlyRate / 2;                 // half-month fixed basic
   const dutyDays = daysWorked + halfDays;
@@ -154,7 +157,7 @@ export function computePayroll(days, opts) {
   const late = lateMinutes * perMin;
   const penalty = latePenalty ? late : 0;                 // paper: 벌금 = same amount as the late deduction
   const incentive = +opts.incentive || 0, bonus = +opts.bonus || 0, retro = +opts.retro || 0;   // retro = 소급: pay missed in an earlier payroll (owner 2026-11-30)
-  const gross = basic + premium + otPay + ndPay + silPay + excusedPay + holidayOffPay + allowance + incentive + bonus + retro - late - absentDed;
+  const gross = basic + premium + otPay + ndPay + silPay + excusedPay + holidayOffPay + allowance + incentive + bonus + retro - late - absentDed - unpaidDed;
 
   const monthly = isMonthly ? monthlyRate : daily * MONTHLY_FACTOR;
   const share = opts.govShare === 0.5 ? 0.5 : opts.govShare === 0 ? 0 : 1;   // 0 = not this payroll (monthly amount taken on the 30th)
@@ -170,13 +173,13 @@ export function computePayroll(days, opts) {
 
   return {
     scheme, payType, hourly: r2(hourly), dailyEquiv: r2(daily), perMinute: r2(perMin), monthly: r2(monthly), hoursPerDay: hpd,
-    daysWorked, halfDays, hoursWorked: r2(hoursWorked), otHours: r2(otHours), ndHours: r2(ndHours), silDays, holidayOffDays, absentDays, lateMinutes, rows, mpvDays, mpvPay: r2(mpvPay), excusedDays, excusedPay: r2(excusedPay),
+    daysWorked, halfDays, hoursWorked: r2(hoursWorked), otHours: r2(otHours), ndHours: r2(ndHours), silDays, holidayOffDays, absentDays, lateMinutes, rows, mpvDays, mpvPay: r2(mpvPay), excusedDays, excusedPay: r2(excusedPay), unpaidDays, unpaidDed: r2(unpaidDed),
     basic: r2(basic), premium: r2(premium), otPay: r2(otPay), ndPay: r2(ndPay), silPay: r2(silPay), holidayOffPay: r2(holidayOffPay),
     allowance: r2(allowance), absentDed: r2(absentDed), late: r2(late), penalty: r2(penalty), incentive: r2(incentive), bonus: r2(bonus), retro: r2(retro), gross: r2(gross),
     sss, philhealth, pagibig, advances: r2(advances), shortage: r2(shortage), otherDeduction: r2(otherDeduction),
     deductions: r2(deductions), net: Math.ceil(r2(gross - deductions)), // net paid in whole pesos, rounded up
     monthlyBasic: r2(monthlyBasic), builtInOt: r2(isMonthly ? (monthlyRate - monthlyBasic) / 2 : 0),
-    basicFor13th: r2((isMonthly ? monthlyBasic / 2 : basic) + silPay + excusedPay - late - absentDed), // 13th month = basic wage only: no built-in OT, allowance, OT, night diff, holiday extra, bonus
+    basicFor13th: r2((isMonthly ? monthlyBasic / 2 : basic) + silPay + excusedPay - late - absentDed - unpaidDed), // 13th month = basic wage only: no built-in OT, allowance, OT, night diff, holiday extra, bonus
   };
 }
 
