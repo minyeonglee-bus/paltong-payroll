@@ -720,6 +720,13 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-07-lilian13", emp_nos: ["00008"],
+    ko: ["🎁 13월급 남은 금액을 신청해 주세요.",
+      "11/25에 ₱10,000은 먼저 받았어요. 남은 금액은 약 ₱7,889.68이에요.",
+      "💰 급여 탭 → 13월급 칸에서 받을 날을 고르거나, 더 일찍 필요하면 \"🙏 꼭 일찍 받아야 해요\"를 눌러 주세요."],
+    en: ["🎁 Please request the rest of your 13th month pay.",
+      "You already got ₱10,000 on Nov 25. The rest is about ₱7,889.68.",
+      "💰 Payroll tab → 13th month: pick the date you want to get it, or tap \"🙏 I really need it earlier\" if you need it sooner."] },
   { id: "2026-12-06l",
     ko: ["📢 2027년 1월 1일부터 휴가 규정이 바뀌어요.",
       "1️⃣ SIL (유급휴가): 1년 5일, 유급. 다 못 쓰면 연말에 남은 날만큼 돈으로 받아요.",
@@ -1548,6 +1555,12 @@ function renderStaffHome() {
   if (!noPay && finals.some(p => !p.ack_at)) todo.push({ tab: "pay", txt: evL("급여명세서 확인하기", "Check and confirm your payslip") });
   if (!noPay && !EMP.preview) { myTcEnsure(v); if (EMP.tcs && myTcPers(v).some(p => !EMP.tcs.some(x => x.period_start === p.start))) todo.push({ tab: "pay", txt: evL("타임카드 사진 올리기", "Upload your time card photo") }); }
   if (!noPay && ack13?.date_ask_at && !ack13.requested_at && !(v.thirteenth || []).some(x => x.year === year)) todo.push({ tab: "pay", txt: evL("13월급 확인하고 요청하기", "Check and request your 13th month pay") });
+  // owner 2026-12-07: part of the 13th month already paid → ask the staff to request the rest (pick a date or ask early)
+  if (!noPay && ack13?.requested_at && !(v.thirteenth || []).some(x => x.year === year)) {
+    const left13 = Math.max(0, (+ack13.amount || 0) - parts13Of(v, year).reduce((s, p) => s + +p.amount, 0));
+    if (parts13Of(v, year).length && left13 > 0 && !ack13.early_at && !(ack13.pay_date && ack13.pay_date >= today()))
+      todo.push({ tab: "pay", txt: evL(`13월급 남은 금액 약 ₱${money(left13)} 신청하기 (받을 날 고르기 · 일찍 받기 요청)`, `Request the rest of your 13th month pay, about ₱${money(left13)} (pick a date or ask to get it early)`) });
+  }
   if (!noPay && !emp.info?.recv) todo.push({ tab: "pay", txt: evL("급여 받는 방법 고르기 (현금 · GCash · Maya)", "Pick how you get paid (Cash · GCash · Maya)") });
   if (!noPay && v.sil_sum && !v.sil_sum.self_left_at && !v.sil_sum.sil_from) todo.push({ tab: "att", txt: evL("남은 SIL 적기", "Write your SIL days left") });
   if (!noPay && (EMP.warn || []).some(w => !w.ack_at)) todo.push({ tab: "warn", txt: evL("경고 사인 · IR 제출하기", "Sign the warning · hand in the IR") });
