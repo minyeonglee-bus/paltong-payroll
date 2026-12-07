@@ -18,7 +18,7 @@ const I18N = {
     employee: "직원", period: "급여 기간", first: "1 – 15일", second: "16 – 30일", month: "월",
     daily: "일급", monthlyRate: "월급 (초과근무 포함)", breakH: "식사 휴게 (시간/일)", allowDay: "정비비 (₱/근무일)",
     roster: "보름치 시프트 표", off: "휴무", wkend: "주말",
-    type_regular: "근무", type_half: "반일 (½)", type_rest: "휴무일 근무 (130%)", type_special: "특별공휴일 근무 (+30%)", type_specialRest: "특별공휴일+휴무일 (150%)", type_holiday: "정규공휴일 근무 (+1일)", type_holidayRest: "정규공휴일+휴무일 (260%)", type_holidayOff: "정규공휴일 쉼 (1일)", type_sil: "유급휴가 (1일)", type_excused: "병가·경조사 (유급 1일)", type_excusedUnpaid: "병가·경조사 (무급 · 근태 문제 없음)", type_absent: "무단결근 (무급·공제)", type_off: "휴무",
+    type_regular: "근무", type_half: "반일 (½)", type_rest: "휴무일 근무 (130%)", type_special: "특별공휴일 근무 (+30%)", type_specialRest: "특별공휴일+휴무일 (150%)", type_holiday: "정규공휴일 근무 (+1일)", type_holidayRest: "정규공휴일+휴무일 (260%)", type_holidayOff: "정규공휴일 쉼 (1일)", type_sil: "유급휴가 (1일)", type_excused: "경조사 (유급 1일 · 11월까지 병가 포함)", type_excusedUnpaid: "병가·경조사 (무급 · 근태 문제 없음)", type_absent: "무단결근 (무급·공제)", type_off: "휴무",
     fill: "채우기", fillHelp: "\"앱 출퇴근 불러오기\"를 누르면 직원이 앱에서 누른 출근·퇴근 시각이 날짜별 타임카드로 들어와요 (기준). 없는 날은 시프트로 채우거나 캐시북 스케줄을 불러오고, 쉬는 날은 날짜를 눌러 휴무로.",
     restDay: "주 휴무 요일", dow: ["일", "월", "화", "수", "목", "금", "토"],
     custom: "타임카드 (직접 입력)", inT: "출근", outT: "퇴근", otDay: "OT", otAuto: "비우면 시프트에서 자동 (10h 기본 + 1h 휴게 제외, 나머지가 OT · 12h = OT 1h) · 카드 숫자를 넣으면 그 값",
@@ -87,7 +87,7 @@ const I18N = {
     employee: "Employee", period: "Pay period", first: "1st – 15th", second: "16th – 30th", month: "Month",
     daily: "Daily rate", monthlyRate: "Monthly salary (OT-inclusive)", breakH: "Meal break (hrs/day)", allowDay: "Maintenance (₱/duty day)",
     roster: "Half-month shift roster", off: "Off", wkend: "Weekend",
-    type_regular: "Worked", type_half: "Half day (½)", type_rest: "Rest day worked (130%)", type_special: "Special holiday worked (+30%)", type_specialRest: "Special holiday + rest day (150%)", type_holiday: "Regular holiday worked (+1 day)", type_holidayRest: "Regular holiday + rest day (260%)", type_holidayOff: "Regular holiday off (1 day)", type_sil: "Paid leave (1 day)", type_excused: "Excused absence — sick / bereavement (paid 1 day)", type_excusedUnpaid: "Excused absence — sick / bereavement (unpaid · no attendance problem)", type_absent: "Unexcused absence (unpaid)", type_off: "Off",
+    type_regular: "Worked", type_half: "Half day (½)", type_rest: "Rest day worked (130%)", type_special: "Special holiday worked (+30%)", type_specialRest: "Special holiday + rest day (150%)", type_holiday: "Regular holiday worked (+1 day)", type_holidayRest: "Regular holiday + rest day (260%)", type_holidayOff: "Regular holiday off (1 day)", type_sil: "Paid leave (1 day)", type_excused: "Excused absence — bereavement (paid 1 day · sick until Nov)", type_excusedUnpaid: "Excused absence — sick / bereavement (unpaid · no attendance problem)", type_absent: "Unexcused absence (unpaid)", type_off: "Off",
     fill: "Fill", fillHelp: "\"Load app clock-ins\" fills each date with the in/out times the employee tapped in the app (the attendance record). Fill the rest with a shift or the Cash Book schedule; tap a date to make it a day off.",
     restDay: "Weekly rest day", dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     custom: "Time card (enter times)", inT: "In", outT: "Out", otDay: "OT", otAuto: "Empty = from the shift (10h base + 1h break, the rest is OT · 12h = 1h OT) · type the card figure to override",
@@ -720,6 +720,19 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-08s",
+    ko: ["🤒 병가는 무급이에요 (12월 1일부터).",
+      "병가로 쉰 날은 급여가 없어요. 진단서를 올리고 사장님이 승인해도 급여는 없어요.",
+      "무단결근과 다른 점은 하나: 승인된 병가는 근태 문제가 아니에요 (개근휴가·생일 인센티브에 안 걸려요).",
+      "11월까지 병가로 받은 급여는 그대로예요.",
+      "⚖️ 근거: 필리핀 노동법(Labor Code) 제95조 — 법으로 정한 유급휴가는 SIL 연 5일뿐이고, 아플 때는 SIL을 쓸 수 있어요 (시행규칙 Book III, Rule V, Sec. 8). 그 밖의 쉰 날은 '일 안 하면 급여 없음(no work, no pay)'.",
+      "🏥 4일 이상 아파서 쉬면 SSS 병가 수당(Sickness Benefit)을 받을 수 있어요 (RA 11199 제14조 · 최근 12개월 SSS 3개월 이상 납부). 쉬기 시작한 날부터 5일 안에 진단서와 함께 사장님께 알려 주세요."],
+    en: ["🤒 Sick leave is unpaid (from December 1).",
+      "Sick days are not paid — even with a medical certificate approved by the manager.",
+      "The only difference from an unexcused absence: an approved sick day is not an attendance problem (no effect on monthly paid vacation or the birthday incentive).",
+      "Sick days paid up to November stay as they are.",
+      "⚖️ Legal basis: Labor Code Art. 95 — the only paid leave required by law is SIL, 5 days a year, which you can use when you are sick (Implementing Rules Book III, Rule V, Sec. 8). Other days off follow 'no work, no pay'.",
+      "🏥 If you are sick and off for 4 days or more, you can get the SSS Sickness Benefit (RA 11199 Sec. 14 · at least 3 SSS contributions in the last 12 months). Tell the owner with a medical certificate within 5 days from the first day off."] },
   { id: "2026-12-07-lilian13", emp_nos: ["00008"],
     ko: ["🎁 13월급 남은 금액을 신청해 주세요.",
       "11/25에 ₱10,000은 먼저 받았어요. 남은 금액은 약 ₱7,889.68이에요.",
@@ -730,13 +743,13 @@ const WHATS_NEW = [
   { id: "2026-12-06l",
     ko: ["📢 2027년 1월 1일부터 휴가 규정이 바뀌어요.",
       "1️⃣ SIL (유급휴가): 1년 5일, 유급. 다 못 쓰면 연말에 남은 날만큼 돈으로 받아요.",
-      "2️⃣ 병가: 1년 5일, 무급. 병원 진단서가 꼭 필요해요. 승인되면 근태 문제 없음. 6일째부터는 무단결근이에요.",
+      "2️⃣ 병가: 1년 5일, 무급 (무급은 2026년 12월 1일부터 이미 적용). 병원 진단서가 꼭 필요해요. 승인되면 근태 문제 없음. 6일째부터는 무단결근이에요.",
       "3️⃣ 경조사: 사촌까지 가족의 사망(사망진단서)·결혼(청첩장), 당일 1일만, 무급. 승인되면 근태 문제 없음.",
       "4️⃣ 월 개근 휴가: 한 달 동안 무단결근·지각·조퇴가 하나도 없으면 다음 달에 유급휴가 1일. 원하는 날 신청해서 쓰고, 안 쓰면 다음 달로 넘어가요. 12월 31일에 남은 건 없어져요 (돈으로 안 바꿔요).",
       "✅ 승인된 SIL·병가·경조사·개근 휴가로 쉰 날은 개근에 영향 없어요."],
     en: ["📢 New leave policy from January 1, 2027.",
       "1️⃣ SIL (Service Incentive Leave): 5 days a year, paid. Unused SIL days are converted to cash at year end.",
-      "2️⃣ Sick leave: 5 days a year, unpaid. A doctor's medical certificate is required. Once approved it is not an attendance problem. From the 6th sick day it is an unexcused absence.",
+      "2️⃣ Sick leave: 5 days a year, unpaid (unpaid already from December 1, 2026). A doctor's medical certificate is required. Once approved it is not an attendance problem. From the 6th sick day it is an unexcused absence.",
       "3️⃣ Bereavement / family leave: death (death certificate) or wedding (invitation) of family up to cousins, the day itself only, unpaid. Once approved it is not an attendance problem.",
       "4️⃣ Monthly paid vacation: no unexcused absence, no late and no undertime for the whole month → 1 paid leave day the next month. Request it for any day you want; unused days carry over to the next month and expire on December 31 (no cash conversion).",
       "✅ Approved SIL, sick, bereavement and monthly paid vacation days do not affect perfect attendance."] },
@@ -827,10 +840,10 @@ const WHATS_NEW = [
     en: ["💰 13th month date change: there are many payments this month, so 13th month pay not received yet is moved to Dec 19 or later. Choose again from Dec 19 – Dec 24 in the 13th month date card on Home (no choice = Dec 24 with everyone).",
       "🙏 If you really need it before Dec 19, send the date and reason with 'I really need it earlier' under the date card. If the owner approves, you get it on that date.",
       "🎁 13th month pay you received is now listed in your pay history on Home as '13th month'."] },
-  { id: "2026-11-18d", ko: ["🤒 병가·경조사로 결석을 알렸는데 증빙이 없으면 7일 동안 보류돼요. 결석일부터 7일 안에 증빙 사진을 올리면 확인서(사장님 확인 후 유급), 안 올리면 자동으로 무단결근이에요.",
+  { id: "2026-11-18d", ko: ["🤒 병가·경조사로 결석을 알렸는데 증빙이 없으면 7일 동안 보류돼요. 결석일부터 7일 안에 증빙 사진을 올리면 확인서(사장님 확인 후 근태 문제 없음 · 병가는 12/1부터 무급), 안 올리면 자동으로 무단결근이에요.",
       "🤒 아파서 조퇴한 경우 사장님이 확인하면 근태 문제 없음으로 처리돼요 (생일 인센티브에 안 걸려요). 급여는 실제 퇴근 시간까지예요.",
       "📢 새 '공지' 탭이 생겼어요. 지난 공지와 규정은 모두 거기서 볼 수 있어요. 중요한 새 공지만 팝업으로 떠요."],
-    en: ["🤒 If you report a sick / bereavement absence without proof, it is on hold for 7 days. Add a proof photo within 7 days of the absence for a confirmation (paid after the manager approves); otherwise it becomes an unexcused absence automatically.",
+    en: ["🤒 If you report a sick / bereavement absence without proof, it is on hold for 7 days. Add a proof photo within 7 days of the absence for a confirmation (no attendance problem after the manager approves · sick leave is unpaid from Dec 1); otherwise it becomes an unexcused absence automatically.",
       "🤒 If you leave early because you are sick and the manager confirms it, it is not counted as an attendance problem (no effect on the birthday incentive). Pay is up to your actual clock-out.",
       "📢 New 'Notices' tab: all past notices and policies are there. Only important new notices pop up."] },
   { id: "2026-11-18d", ko: ["💰 13th month 바뀜: 고른 날짜에 받으려면 그 날짜 전에 홈 13th month 카드에서 금액을 확인하고 '요청'을 눌러야 해요. 요청하지 않으면 날짜를 골랐어도 12/24에 다 같이 받아요."],
@@ -840,8 +853,8 @@ const WHATS_NEW = [
   // ---- older entries: notice board only (popup: false), owner 2026-11-18 ----
   { id: "2026-11-17h", popup: false, ko: ["💰 퇴사한 직원의 13th month는 근무 기간과 상관없이 법대로 계산해요: 올해 기본급 합계 ÷ 12 (12월까지 예상은 넣지 않아요)."],
     en: ["💰 For employees who resigned, the 13th month is computed by law regardless of length of service: total basic pay this year ÷ 12 (no estimate up to December)."] },
-  { id: "2026-11-17g", popup: false, ko: ["🤒 홈에 '결석 알리기' 버튼이 생겼어요. 병가·경조사는 증빙 사진(진단서, 부고 등)을 올리면 확인서 → 사장님 확인 후 유급 1일 (SIL 안 써요). 증빙이 없으면 사유서 → 무단결근 (무급, 그 달 개근휴가 없음). 증빙은 7일 안에 나중에 올려도 돼요."],
-    en: ["🤒 New 'Report absence' button on Home. Sick or bereavement: attach a proof photo (medical certificate, death notice…) → confirmation, paid 1 day after the manager approves (SIL not used). No proof → explanation letter → unexcused absence (unpaid, no monthly paid vacation that month). You can add the proof later, within 7 days."] },
+  { id: "2026-11-17g", popup: false, ko: ["🤒 홈에 '결석 알리기' 버튼이 생겼어요. 병가·경조사는 증빙 사진(진단서, 부고 등)을 올리면 확인서 → 사장님 확인 후 근태 문제 없음 (병가는 12/1부터 무급, 경조사는 2026년까지 유급 1일). 증빙이 없으면 사유서 → 무단결근 (무급, 그 달 개근휴가 없음). 증빙은 7일 안에 나중에 올려도 돼요."],
+    en: ["🤒 New 'Report absence' button on Home. Sick or bereavement: attach a proof photo (medical certificate, death notice…) → confirmation, no attendance problem after the manager approves (sick leave is unpaid from Dec 1; bereavement paid 1 day until 2026). No proof → explanation letter → unexcused absence (unpaid, no monthly paid vacation that month). You can add the proof later, within 7 days."] },
   { id: "2026-11-17f", popup: false, positions: ["waiter"], ko: ["💵🏦 캐시북 하루 마감: 포스(서랍)는 전부 장수로 세서 장부와 맞추고, 세이빙박스는 오늘 넣는 돈만 장수로 세요. 박스 전체는 Mina가 확인해요. 공지에 동의해 주세요."],
     en: ["💵🏦 Cash Book Close day: count the whole drawer bill by bill to match the book; for the saving box count only today's money going in. Mina checks the whole box. Please agree to the notice."] },
   { id: "2026-11-17e", popup: false, ko: ["💸 캐시북에 수리·청소·기사 같은 지출이 올라오면 '수리 맞나요?'가 모두에게 떠요. 한 명이 답하면 끝나요. 수리면 어떤 수리인지 골라 주세요."],
@@ -2282,8 +2295,8 @@ function myAbsCard(v, emp) {
         h("button", { class: "btn primary", type: "button", id: "abs-btn", onclick: () => absSheet(v, null, draw) }, evL("결석 알리기", "Report absence"))),
       h("small", { class: "muted" }, td >= LEAVE2027 ? evL("병가(연 5일 · 병원 진단서)·경조사(사촌까지 가족 사망·결혼 · 당일 1일 · 사망진단서·청첩장)는 증빙을 올리면 확인서 → 사장님이 확인하면 무급이지만 근태 문제 없음 (개근휴가 유지). 병가 6일째부터는 무단결근. 증빙이 없으면 7일 동안 보류 — 7일 안에 증빙을 올리면 확인서, 안 올리면 자동으로 무단결근.",
         "Sick (5 days a year · medical certificate) or bereavement / family (up to cousins: death or wedding · the day itself only · death certificate / invitation): attach proof → confirmation; once the manager approves it is unpaid but no attendance problem (monthly paid vacation kept). From the 6th sick day it is an unexcused absence. No proof → on hold for 7 days; add proof within 7 days, otherwise unexcused automatically.")
-        : evL("병가·경조사는 증빙 사진(진단서, 부고 등)을 올리면 확인서 → 사장님 확인 후 유급이에요. 증빙이 없으면 7일 동안 보류 — 결석일부터 7일 안에 증빙을 올리면 확인서, 안 올리면 자동으로 무단결근 (무급, 그 달 개근휴가 없음). 📢 2027년 1월 1일부터: 병가·경조사는 무급 (근태 문제 없음), 병가 연 5일까지.",
-        "Sick or bereavement: attach a proof photo (medical certificate, death notice…) → confirmation, paid after the manager approves. No proof → explanation letter → unexcused absence (unpaid, no monthly paid vacation that month). You can add the proof later, within 7 days. 📢 From January 1, 2027: sick / bereavement leave is unpaid (no attendance problem), sick leave up to 5 days a year.")),
+        : evL("🤒 병가는 무급이에요 (12/1부터). 진단서 사진을 올리면 확인서 → 사장님이 확인하면 근태 문제 없음 (개근휴가 유지). 무단결근과 다른 건 근태 문제가 없다는 것뿐, 급여는 둘 다 없어요. 경조사는 증빙(부고 등)을 올리고 사장님이 확인하면 유급 1일 (2026년까지). 증빙이 없으면 7일 동안 보류 — 결석일부터 7일 안에 증빙을 올리면 확인서, 안 올리면 자동으로 무단결근 (그 달 개근휴가 없음). 📢 2027년 1월 1일부터: 경조사도 무급 (근태 문제 없음), 병가 연 5일까지.",
+        "🤒 Sick leave is unpaid (from Dec 1). Attach a medical certificate photo → confirmation; once the manager approves it is not an attendance problem (monthly paid vacation kept). The only difference from an unexcused absence is the attendance record — neither one is paid. Bereavement: attach proof (death notice…) → paid 1 day once the manager approves (until 2026). No proof → on hold for 7 days; add proof within 7 days, otherwise unexcused automatically (no monthly paid vacation that month). 📢 From January 1, 2027: bereavement is unpaid too (no attendance problem), sick leave up to 5 days a year.")),
       rows.length ? h("div", { class: "list", style: "margin-top:8px" }, rows.slice(0, 8).map(a => h("div", { class: "item", style: "display:block" },
         h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, absDayL(a.day)), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
           a.status === "noted" && a.kind !== "personal" && a.day >= addD(td, -7) ? h("button", { class: "btn sm primary", type: "button", onclick: () => absSheet(v, a, draw) }, "📷 " + evL("증빙 올리기", "Add proof")) : null,
@@ -2362,20 +2375,23 @@ function absDoc(a, e, sig) {
 // payroll: absence days with no clock-in → excused (approved) / absent (everything else, incl. waiting)
 // from 2027-01-01 (owner 12/6): approved sick / bereavement is UNPAID but not an attendance problem; the 6th approved sick day of a year is turned into an unexcused absence by the DB (pr_leave_2027.sql)
 const LEAVE2027 = "2027-01-01";
-const absPaid = a => String(a.day) < LEAVE2027;
+// owner 2026-12-08: sick leave is ALWAYS unpaid from the 2026-12-01 payroll on (paid sick days before that are not taken back);
+// the only difference from an unexcused absence is that an approved sick day is not an attendance problem. Bereavement stays paid until 2027.
+const SICK_UNPAID = "2026-12-01";
+const absPaid = a => String(a.day) < (a.kind === "sick" ? SICK_UNPAID : LEAVE2027);
 function applyAbsences(days, list) {
   const by = Object.fromEntries((list || []).map(a => [String(a.day), a]));
   for (const d of days || []) { const a = by[d.date]; delete d.abs;
     if (!a || d.prevPaid || d.card || d.sepPay) continue;
-    d.shift = ""; d.ot = null; d.type = a.status === "approved" ? (d.date >= LEAVE2027 ? "excusedUnpaid" : "excused") : "absent"; d.abs = a.status; if (absHold(a)) d.absHold = absHoldTo(a); else delete d.absHold; }
+    d.shift = ""; d.ot = null; d.type = a.status === "approved" ? (absPaid(a) ? "excused" : "excusedUnpaid") : "absent"; d.abs = a.status; if (absHold(a)) d.absHold = absHoldTo(a); else delete d.absHold; }
   return days;
 }
 const absTag = d => d.abs === "noted" && d.absHold && today() <= d.absHold ? "⏳ " + evL(`결석 · 보류 (${absDayL(d.absHold)}까지 증빙)`, `absent · on hold (proof by ${absDayL(d.absHold)})`) : d.abs === "approved" ? "🤒 " + evL("결석 · 확인서 승인", "absent · approved") : d.abs === "pending" ? "⏳ " + evL("결석 · 확인 대기", "absent · waiting") : d.abs ? "🚫 " + evL("무단결근", "unexcused") : "";
 /* ---- owner: absences with proof → approve / reject ---- */
 async function absenceCard() {
   const card = h("div", { class: "card", id: "abs-review" }, h("h2", {}, "🤒 " + evL("결석 확인", "Absences")),
-    h("small", { class: "muted" }, evL("2027년부터: 승인해도 무급 · 근태 문제 없음, 병가는 연 5일까지 (6일째는 승인해도 자동 무단결근), 경조사는 당일 1일만. 증빙 사진이 있는 병가·경조사 = 확인서 → 승인하면 유급 1일 (2026년까지 · SIL 안 씀, 개근휴가 유지), 반려하면 무단결근. 증빙 없는 병가·경조사는 7일 보류 → 그 안에 증빙이 없으면 자동 무단결근 (개인 사유는 바로 무단결근). 급여 화면에 자동 반영돼요.",
-      "From 2027: approved = unpaid but no attendance problem; sick leave up to 5 days a year (the 6th becomes unexcused automatically even if approved); bereavement / family the day itself only. Sick / bereavement with a proof photo = confirmation → approve = paid 1 day (until 2026 · no SIL, keeps the monthly paid vacation), reject = unexcused. Sick / bereavement without proof = on hold for 7 days, then unexcused automatically if no proof (personal reason = unexcused right away). Payroll picks it up automatically.")));
+    h("small", { class: "muted" }, evL("2027년부터: 승인해도 무급 · 근태 문제 없음, 병가는 연 5일까지 (6일째는 승인해도 자동 무단결근), 경조사는 당일 1일만. 병가는 12/1부터 무급: 승인 = 무급이지만 근태 문제 없음 (개근휴가 유지). 증빙 있는 경조사 = 확인서 → 승인하면 유급 1일 (2026년까지 · SIL 안 씀, 개근휴가 유지). 반려하면 무단결근. 증빙 없는 병가·경조사는 7일 보류 → 그 안에 증빙이 없으면 자동 무단결근 (개인 사유는 바로 무단결근). 급여 화면에 자동 반영돼요.",
+      "From 2027: approved = unpaid but no attendance problem; sick leave up to 5 days a year (the 6th becomes unexcused automatically even if approved); bereavement / family the day itself only. Sick leave is unpaid from Dec 1: approve = unpaid but no attendance problem (monthly paid vacation kept). Bereavement with proof = confirmation → approve = paid 1 day (until 2026 · no SIL, keeps the monthly paid vacation). Reject = unexcused. Sick / bereavement without proof = on hold for 7 days, then unexcused automatically if no proof (personal reason = unexcused right away). Payroll picks it up automatically.")));
   let rows = []; try { rows = await db.listAbsences({ from: addD(today(), -45), withProof: true }); } catch (e) { card.append(h("p", { class: "muted" }, errMsg(e))); return card; }
   const big = src => sheet([h("img", { src, style: "width:100%;height:auto;border-radius:6px" }), h("div", { class: "row" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", onclick: () => document.getElementById("sheetRoot").innerHTML = "" }, t("close")))]);
   const decide = (a, ok) => { const memo = h("input", { type: "text", maxlength: 200, placeholder: evL("메모 (선택)", "Note (optional)"), style: "width:100%" });
