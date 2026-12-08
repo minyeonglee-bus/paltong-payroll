@@ -12,7 +12,7 @@
 --   2. week check: work days the team can still give that Sun–Sat week (each person: free days − 1 regular day off,
 --                  the day off is already given if they have an approved/pending "off" leave that week) < shifts that week
 --                  AND fewer than without this request (one regular day off a week never hurts), or
---   3. kitchen: Jonel and Archie would both be off that day (solver hard rule).
+--   (12/8: the kitchen Jonel·Archie same-day-off rule was removed.)
 -- Planned regular offs (pr_plan 'off' without a leave) are NOT counted as taken: the daily re-plan moves them.
 
 create or replace function public.pr_team_of(p_name text) returns text
@@ -36,7 +36,7 @@ language sql stable security definer set search_path to 'public' as $$
 
 create or replace function public.pr_min_day(p date[]) returns date language sql immutable as $$ select min(x) from unnest(p) x $$;
 
--- null = no gap; otherwise {day, team, need, have, why: 'day' | 'week' | 'jonel_archie'}
+-- null = no gap; otherwise {day, team, need, have, why: 'day' | 'week'}
 create or replace function public.pr_leave_gap(p_emp uuid, p_kind text, p_days date[]) returns jsonb
 language plpgsql volatile security definer set search_path to 'public' as $$
 declare tm text; me text; d date; sun date; nd int; hv int; hv0 int;
@@ -68,9 +68,6 @@ begin
     nd := public.pr_team_need(tm, d);
     select count(*) into hv from _gap_free where day = d and free;
     if hv < nd then return jsonb_build_object('day', d, 'team', tm, 'need', nd, 'have', hv, 'why', 'day'); end if;
-    if tm = 'kitchen' and me in ('Jonel', 'Archie') and nd > 0
-       and not exists (select 1 from _gap_free where day = d and free and name = case me when 'Jonel' then 'Archie' else 'Jonel' end) then
-      return jsonb_build_object('day', d, 'team', tm, 'why', 'jonel_archie'); end if;
   end loop;
 
   -- 2. week check (Sun–Sat)

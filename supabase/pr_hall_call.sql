@@ -187,9 +187,6 @@ begin
     nd := public.pr_team_need(tm, d);
     select count(*) into hv from _gap_free where day = d and free;
     if hv < nd then return jsonb_build_object('day', d, 'team', tm, 'need', nd, 'have', hv, 'why', 'day'); end if;
-    if tm = 'kitchen' and me in ('Jonel', 'Archie') and nd > 0
-       and not exists (select 1 from _gap_free where day = d and free and name = case me when 'Jonel' then 'Archie' else 'Jonel' end) then
-      return jsonb_build_object('day', d, 'team', tm, 'why', 'jonel_archie'); end if;
   end loop;
   for sun in select distinct w - ((extract(isodow from w)::int) % 7) from unnest(p_days) w order by 1 loop
     select coalesce(sum(public.pr_team_need(tm, (sun + k))), 0) into nd from generate_series(0, 6) k;

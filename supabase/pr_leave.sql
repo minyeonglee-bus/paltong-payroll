@@ -8,7 +8,7 @@
 --    → 자동 적립(계산), 다음 달 말일 지나면 소멸. 첫 판정 = 2026년 11월 → 12월 사용분.
 --  • 그동안 SIL 잔여에 더하던 개근 +1일은 SIL에서 빼고 월 개근휴가로 분리 (아직 적립된 날 없음).
 --  • 승인 시 스케줄: off → 'off', sil·mpv → 'sil' (급여는 유급휴가 1일, 캐시북엔 휴무). SIL 사용 집계에서 mpv 날짜는 제외.
---  • 휴무 신청 승인 화면에 스케줄 규칙 경고 (주 2회 초과, 연속 휴무, 휴무 사이 근무 2일 미만, 6일 넘게 연속 근무, Jonel·Archie 같은 날).
+--  • 휴무 신청 승인 화면에 스케줄 규칙 경고 (주 2회 초과, 연속 휴무, 휴무 사이 근무 2일 미만, 6일 넘게 연속 근무).
 alter table public.pr_sil_req add column if not exists kind text not null default 'sil';
 alter table public.pr_sil_req drop constraint if exists pr_sil_req_kind_chk;
 alter table public.pr_sil_req add constraint pr_sil_req_kind_chk check (kind in ('off', 'sil', 'mpv'));
@@ -130,15 +130,6 @@ begin
     if st[i] not in ('', 'off', 'sil') then run := run + 1; else run := 0; end if;
     if run = 7 then out := out || to_jsonb(format('%s까지 7일 연속 근무 / 7 work days in a row', to_char(ds[i], 'MM/DD'))); end if;
   end loop;
-  -- Jonel · Archie 같은 날 휴무 금지
-  if nm in ('Jonel', 'Archie') then
-    select id into other from public.pr_employees where name = case when nm = 'Jonel' then 'Archie' else 'Jonel' end;
-    foreach d in array p_days loop
-      if public.pr_plan_day(other, d) in ('off', 'sil') or exists (select 1 from public.pr_sil_req r where r.employee_id = other and r.day = d and r.status = 'pending') then
-        out := out || to_jsonb(format('%s Jonel·Archie 같은 날 휴무 / both off', to_char(d, 'MM/DD')));
-      end if;
-    end loop;
-  end if;
   return out;
 end $$;
 
