@@ -63,17 +63,19 @@ begin
   insert into public.pr_warnings (employee_id, day, cat, detail, order_no, action, counted, proof, issued_at, status, kind, created_by)
   values (p_emp, (now() at time zone 'Asia/Manila')::date, ir.cat,
     left('Notice of Suspension. You received a final written warning ("last chance") on Nov 30, 2026. A new Incident Report was issued on '
-      || to_char(ir.day, 'Mon DD') || ': ' || left(regexp_replace(coalesce(ir.detail, ''), '\s+', ' ', 'g'), 300)
-      || ' Your explanation was reviewed' || case when ir.explain is null then ' (none was submitted by the deadline — the right to explain is deemed waived)' else '' end
-      || ' and does not show a store- or work-related cause. / 정직 통지: 11/30 마지막 기회 서면 경고 뒤 ' || to_char(ir.day, 'MM/DD') || ' IR — 해명 검토 결과 가게·업무 사유 아님. '
+      || to_char(ir.day, 'Mon DD') || ': ' || left(trim(split_part(coalesce(ir.detail, ''), E'\n', 1)), 300) || '. '
+      || case when ir.explain is null then 'No explanation was submitted by the 5-day deadline, so the right to explain is deemed waived. '
+              else 'Your explanation was reviewed and does not show a store- or work-related cause. ' end
+      || '/ 정직 통지: 11/30 마지막 기회 서면 경고 뒤 ' || to_char(ir.day, 'MM/DD') || ' IR — '
+      || case when ir.explain is null then '5일 기한까지 해명 없음 (해명 권리 포기로 봄). ' else '해명 검토 결과 가게·업무 사유 아님. ' end
       || coalesce(p_basis, ''), 1000),
     ir.order_no,
     'Suspension: ' || n || ' WORK DAYS (counted in scheduled work days, not calendar days; not consecutive), without pay — '
-      || lst || ', ' || to_char(d1, 'YYYY') || '. Only these ' || n || ' dates are suspension. Your rest days in between stay rest days, '
-      || 'and on the other days you work your scheduled shift (see the schedule). The days are split so the hall stays covered. '
+      || lst || ', ' || to_char(d1, 'YYYY') || '. Only these ' || n || ' dates are suspension. All other days follow the schedule as usual '
+      || '(work or rest day). Last suspension day: ' || to_char(d1, 'Mon DD') || '. The days are split so the hall stays covered. '
       || 'If there is another violation after this, dismissal proceedings may follow. / 정직 ' || n
-      || '일 — 근무일 기준(달력일 아님, 연속 아님), 무급: ' || lst_ko || '. 이 ' || n || '일만 정직. 사이 휴무일은 그대로 휴무, '
-      || '나머지 날은 스케줄대로 근무. 홀 인원 유지를 위해 나눠서 진행. 이후 또 위반 시 해고 절차 진행 가능.',
+      || '일 — 근무일 기준(달력일 아님, 연속 아님), 무급: ' || lst_ko || '. 이 ' || n || '일만 정직, 나머지 날은 스케줄대로 (근무 또는 휴무). '
+      || '마지막 정직일 ' || to_char(d1, 'MM/DD') || '. 홀 인원 유지를 위해 나눠서 진행. 이후 또 위반 시 해고 절차 진행 가능.',
     false, coalesce(ir.proof, '[]'::jsonb), now(), 'active', 'warning', null)
   returning id into wid;
 
