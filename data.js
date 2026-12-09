@@ -138,6 +138,11 @@ export async function reqMpvDays(from, to, employeeId) {
   const r = await q; if (r.error) return [];
   return (r.data || []).filter(x => x.pr_employees).map(x => String(x.pr_employees.name).trim().toLowerCase() + "|" + x.day);
 }
+export async function suspDays(from, to) {   // approved day-off rows written by pr_suspend_apply(_days) = 정직
+  const r = await sb.from("pr_sil_req").select("day, pr_employees(name)").eq("status", "approved").eq("note", "pr_suspend").gte("day", from).lte("day", to);
+  if (r.error) return [];
+  return (r.data || []).filter(x => x.pr_employees).map(x => String(x.pr_employees.name).trim().toLowerCase() + "|" + x.day);
+}
 export async function reqOffDays(from, to) {
   const r = await sb.from("pr_sil_req").select("day, pr_employees(name)").eq("status", "approved").eq("kind", "off").gte("day", from).lte("day", to);
   if (r.error) return [];
