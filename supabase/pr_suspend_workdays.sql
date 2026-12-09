@@ -57,7 +57,7 @@ begin
     ids := ids || lid;
   end loop;
 
-  select string_agg(to_char(x, 'Mon DD'), ', ' order by x), string_agg(to_char(x, 'MM/DD'), ', ' order by x)
+  select string_agg(to_char(x, 'Mon DD, YYYY'), '; ' order by x), string_agg(to_char(x, 'YY/MM/DD'), ', ' order by x)
     into lst, lst_ko from unnest(sdays) x;
 
   insert into public.pr_warnings (employee_id, day, cat, detail, order_no, action, counted, proof, issued_at, status, kind, created_by)
@@ -71,11 +71,11 @@ begin
       || coalesce(p_basis, ''), 1000),
     ir.order_no,
     'Suspension: ' || n || ' WORK DAYS (counted in scheduled work days, not calendar days; not consecutive), without pay — '
-      || lst || ', ' || to_char(d1, 'YYYY') || '. Only these ' || n || ' dates are suspension. All other days follow the schedule as usual '
-      || '(work or rest day). Last suspension day: ' || to_char(d1, 'Mon DD') || '. The days are split so the hall stays covered. '
+      || lst || '. Only these ' || n || ' dates are suspension. All other days follow the schedule as usual '
+      || '(work or rest day). Last suspension day: ' || to_char(d1, 'Mon DD, YYYY') || '. The days are split so the hall stays covered. '
       || 'If there is another violation after this, dismissal proceedings may follow. / 정직 ' || n
       || '일 — 근무일 기준(달력일 아님, 연속 아님), 무급: ' || lst_ko || '. 이 ' || n || '일만 정직, 나머지 날은 스케줄대로 (근무 또는 휴무). '
-      || '마지막 정직일 ' || to_char(d1, 'MM/DD') || '. 홀 인원 유지를 위해 나눠서 진행. 이후 또 위반 시 해고 절차 진행 가능.',
+      || '마지막 정직일 ' || to_char(d1, 'YY/MM/DD') || '. 홀 인원 유지를 위해 나눠서 진행. 이후 또 위반 시 해고 절차 진행 가능.',
     false, coalesce(ir.proof, '[]'::jsonb), now(), 'active', 'warning', null)
   returning id into wid;
 
