@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-12i",
+    ko: ["📝 해명 요청(IR)이 항목별로 올 수 있어요.", "항목마다 칸이 따로 있어요. 하나씩 답하고, 증빙 사진이 있으면 항목마다 올리세요. 중간에 💾 임시저장하고 나중에 이어서 쓸 수 있어요. 모든 항목을 적어야 제출(사인)돼요."],
+    en: ["📝 Notices to explain (IR) can now come item by item.", "Each item has its own box. Answer one by one and add proof photos to each item if you have them. You can 💾 save a draft and continue later. You can submit (sign) only after every item is answered."] },
   { id: "2026-12-09s",
     ko: ["⛔ 스케줄에 '정직' 표시가 생겼어요.",
       "정직(징계)으로 일을 못 하는 날은 휴무가 아니라 '⛔ 정직'으로 보여요. 정직일은 무급이에요.",
@@ -2512,7 +2515,51 @@ function irDoc(w, e, sig) {
     h("div", { style: "display:flex;gap:40px;margin-top:30px" }, sigLine("Employee signature / Date", w.ack_at ? sig : null, w.ack_at ? fmtD(w.ack_at) : ""),
       sigLine("Manager" + (mgrName() ? " / " + mgrName() : "") + " / Date", mgrSig(), fmtD(w.issued_at))));
 }
+// 항목별 해명 IR (ai_state = 'items', AI 없음 · 사장님 2026-12-12): 항목마다 답 + 증빙 사진(선택), 임시저장 가능, 다 쓰면 제출(사인)
+function irItemsSheet(w, emp, sig, done) {
+  const items = w.ai_items || [], ans = new Map(), late = warnLate(w);
+  const body = h("div", {}, h("small", { class: "muted" }, evL("불러오는 중…", "Loading…")));
+  const status = h("div", { style: "font-weight:700;margin:8px 0" });
+  const collect = () => items.map(it => { const a = ans.get(it.n) || {}; return { n: it.n, text: (a.text || "").trim(), proof: a.proof || [] }; });
+  const upd = () => { const done_ = collect().filter(a => a.text.length >= 5).length; status.textContent = evL(`답한 항목 ${done_}/${items.length}`, `Answered ${done_}/${items.length}`); };
+  const draw = () => { body.innerHTML = "";
+    items.forEach(it => { const a = ans.get(it.n) || { text: "", proof: [] }; ans.set(it.n, a);
+      const ta = h("textarea", { rows: 3, maxlength: 1000, style: "width:100%", id: "iri-" + it.n, placeholder: evL("이 항목 해명 (5자 이상)", "Your answer for this item (5+ characters)"), disabled: late || null, oninput: e => { a.text = e.target.value; upd(); } });
+      ta.value = a.text || "";
+      body.append(h("div", { style: "border-top:1px solid var(--line);padding:10px 0" },
+        h("div", { style: "font-weight:700;white-space:pre-wrap" }, it.n + ". " + (lang === "ko" && it.text_ko ? it.text_ko : it.text)),
+        lang === "ko" || !it.text_ko ? null : h("div", { class: "muted", style: "font-size:13px;white-space:pre-wrap" }, it.text_ko),
+        it.proof_hint ? h("small", { class: "muted", style: "display:block" }, "📷 " + it.proof_hint) : null,
+        ta, late ? null : absPhotoPicker(a.proof, () => {}))); });
+    upd(); };
+  const send = async final => {
+    const list = collect();
+    if (final) { const m = list.find(a => a.text.length < 5); if (m) { toast(evL(`${m.n}번 항목을 적어 주세요`, `Please answer item ${m.n}`)); document.getElementById("iri-" + m.n)?.focus(); return; } }
+    btnS.disabled = btnF.disabled = true;
+    try { const r = await db.empIrItemsSave(EMP.no, EMP.pin, w.id, list, final);
+      if (!r.ok && r.err === "need_sig") { close(); toast(warnErr("need_sig")); return renderSignFirst(); }
+      if (!r.ok) throw new Error(r.err === "ir_item_text" ? evL(`${r.n}번 항목을 적어 주세요`, `Please answer item ${r.n}`) : warnErr(r.err));
+      if (final) { w.ack_at = r.ack_at; w.explain = "submitted"; w.explain_at = r.explain_at; close(); toast(evL("해명을 제출했어요", "Explanation submitted")); done && done(true); }
+      else toast(evL(`임시저장했어요 · 남은 항목 ${r.missing}개`, `Saved · ${r.missing} item(s) left`));
+    } catch (e) { toast(errMsg(e)); }
+    btnS.disabled = btnF.disabled = false; };
+  const btnS = h("button", { class: "btn", type: "button", id: "iri-save", style: "flex:1", onclick: () => send(false) }, "💾 " + evL("임시저장", "Save draft"));
+  const btnF = h("button", { class: "btn primary", type: "button", id: "iri-send", style: "flex:1", onclick: () => send(true) }, "✍️ " + evL("제출 (사인)", "Submit (sign)"));
+  const must = warnMust(w);
+  const close = sheet([h("h3", { style: "color:var(--gold)" }, "📝 " + evL("항목별 해명 요청", "Notice to explain — item by item")),
+    h("div", { style: "border:2px solid var(--gold);border-radius:8px;padding:10px;line-height:1.55" },
+      h("div", {}, h("b", {}, absDayL(String(w.day))), " · ", h("b", {}, warnCatL(w.cat))),
+      h("div", { style: "white-space:pre-wrap;margin:6px 0;font-size:15px" }, w.detail)),
+    h("small", { class: "muted", style: "display:block;margin:8px 0" }, evL(`모든 항목에 답해야 제출돼요. 중간에 임시저장할 수 있어요. 기한: ${fmtD(w.explain_by)}.`, `Every item needs an answer before you can submit. You can save a draft and continue later. Deadline: ${fmtD(w.explain_by)}.`)),
+    must ? h("div", { style: "font-weight:700;color:var(--bad);margin:4px 0" }, evL("⚠️ 제출할 때까지 앱을 열 때마다 다시 떠요.", "⚠️ This opens every time you open the app until you submit.")) : null,
+    late ? h("small", { class: "muted" }, warnErr("warn_late")) : null,
+    status, body,
+    late ? null : h("div", { class: "row", style: "margin-top:10px;gap:8px;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0" }, btnS, btnF),
+    h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", id: "iri-later", onclick: () => { close(); done && done(false); } }, must ? evL("나중에 이어서", "Continue later") : t("close")))], { lock: true });
+  db.empIrItemsLoad(EMP.no, EMP.pin, w.id).then(r => { for (const a of (r.answers || [])) ans.set(a.n, { text: a.text || "", proof: a.proof || [] }); draw(); }).catch(() => draw());
+}
 function irSheet(w, emp, sig, done) {
+  if (w.ai_items && w.ai_state === "items" && !w.explain) return irItemsSheet(w, emp, sig, done);
   const canWrite = !w.explain && !warnLate(w);
   const ex = canWrite ? h("textarea", { id: "ir-text", rows: 7, maxlength: 1500, style: "width:100%", placeholder: evL("예: 주문 받은 시간 → 조리 → 포장 → 배달, 무엇이 왜 잘못됐는지, 앞으로 어떻게 할지", "e.g. time the order came in → cooking → packing → delivery, what went wrong and why, what you will do next time") }) : null;
   const proofBox = h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" });

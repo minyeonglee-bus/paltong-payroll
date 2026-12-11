@@ -295,6 +295,8 @@ export async function warnAdd(w) { return must(await sb.rpc("pr_warn_add", { p_e
 export async function warnProofSet(id, proof) { return must(await sb.rpc("pr_warn_proof_set", { p_id: id, p_proof: proof || [] })); }
 export async function warnSet(id, op, note) { return must(await sb.rpc("pr_warn_set", { p_id: id, p_op: op, p_note: note || null })); }
 export async function empWarnings(no, pin) { if (PREVIEW) return { ok: true, rows: (await listWarnings({ employeeId: PREVIEW })).map(w => ({ ...w, proof_n: null })) }; return must(await sb.rpc("pr_emp_warnings", { p_no: String(no).trim(), p_pin: String(pin) })); }
+export async function empIrItemsSave(no, pin, id, answers, final) { return must(await sb.rpc("pr_emp_ir_items_save", { p_no: String(no).trim(), p_pin: String(pin), p_id: id, p_answers: answers, p_final: !!final })); }
+export async function empIrItemsLoad(no, pin, id) { return must(await sb.rpc("pr_emp_ir_items_load", { p_no: String(no).trim(), p_pin: String(pin), p_id: id })); }
 export async function empWarnProof(no, pin, id) { if (PREVIEW) return { ok: true, proof: await warnProof(id) }; return must(await sb.rpc("pr_emp_warn_proof", { p_no: String(no).trim(), p_pin: String(pin), p_id: id })); }
 export async function empWarnAck(no, pin, id, explain) { return must(await sb.rpc("pr_emp_warn_ack", { p_no: String(no).trim(), p_pin: String(pin), p_id: id, p_explain: explain || null })); }
 // 📲 staff push on this phone (owner 11/23)
