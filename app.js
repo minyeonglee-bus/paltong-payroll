@@ -721,8 +721,8 @@ async function eventAdminCard() {
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
   { id: "2026-12-12i",
-    ko: ["📝 해명 요청(IR)이 항목별로 올 수 있어요.", "항목마다 칸이 따로 있어요. 하나씩 답하고, 증빙 사진이 있으면 항목마다 올리세요. 중간에 💾 임시저장하고 나중에 이어서 쓸 수 있어요. 모든 항목을 적어야 제출(사인)돼요."],
-    en: ["📝 Notices to explain (IR) can now come item by item.", "Each item has its own box. Answer one by one and add proof photos to each item if you have them. You can 💾 save a draft and continue later. You can submit (sign) only after every item is answered."] },
+    ko: ["📝 해명 요청(IR)이 항목별로 올 수 있어요.", "항목마다 칸이 따로 있어요. 하나씩 답하고, 증빙 사진이 있으면 항목마다 올리세요. 중간에 💾 임시저장하고 나중에 이어서 쓸 수 있어요. 모든 항목을 적어야 제출(사인)돼요.", "🚫 '해명 포기'를 고르거나 기한까지 안 내면 해명 포기로 기록돼요. 그 뒤 캐시북 문제가 다시 생기면 무조건 경고로 넘어가요."],
+    en: ["📝 Notices to explain (IR) can now come item by item.", "Each item has its own box. Answer one by one and add proof photos to each item if you have them. You can 💾 save a draft and continue later. You can submit (sign) only after every item is answered.", "🚫 If you choose 'Waive explanation' or do not submit by the deadline, it is recorded as waived. If a cash book problem happens again after that, it becomes a warning automatically."] },
   { id: "2026-12-09s",
     ko: ["⛔ 스케줄에 '정직' 표시가 생겼어요.",
       "정직(징계)으로 일을 못 하는 날은 휴무가 아니라 '⛔ 정직'으로 보여요. 정직일은 무급이에요.",
@@ -2545,6 +2545,15 @@ function irItemsSheet(w, emp, sig, done) {
     btnS.disabled = btnF.disabled = false; };
   const btnS = h("button", { class: "btn", type: "button", id: "iri-save", style: "flex:1", onclick: () => send(false) }, "💾 " + evL("임시저장", "Save draft"));
   const btnF = h("button", { class: "btn primary", type: "button", id: "iri-send", style: "flex:1", onclick: () => send(true) }, "✍️ " + evL("제출 (사인)", "Submit (sign)"));
+  // 해명 포기 (사장님 2026-12-12): 포기하면 기록으로 남고, 재발하면 무조건 경고로 넘어가요 (DB pr_ir_waived_recur)
+  const btnW = h("button", { class: "btn danger", type: "button", id: "iri-waive", style: "width:100%;margin-top:8px", onclick: () => confirmSheet(evL(
+      "해명을 포기할까요?\n\n포기하면 할 말이 없는 것으로 기록돼요. 이후 캐시북 문제가 다시 생기면(재발) 이 건은 무조건 경고로 넘어가요. 포기하면 되돌릴 수 없어요.",
+      "Waive your explanation?\n\nIt is recorded that you have nothing to say. If a cash book problem happens again, this notice is converted to a WARNING automatically. You cannot undo this."), async () => {
+      try { const r = await db.empIrWaive(EMP.no, EMP.pin, w.id);
+        if (!r.ok && r.err === "need_sig") { close(); toast(warnErr("need_sig")); return renderSignFirst(); }
+        if (!r.ok) throw new Error(warnErr(r.err));
+        w.ack_at = r.ack_at; w.explain = "waived"; w.explain_at = r.explain_at; close(); toast(evL("해명 포기로 기록했어요", "Recorded: explanation waived")); done && done(true);
+      } catch (e) { toast(errMsg(e)); } }) }, "🚫 " + evL("해명 포기", "Waive explanation"));
   const must = warnMust(w);
   const close = sheet([h("h3", { style: "color:var(--gold)" }, "📝 " + evL("항목별 해명 요청", "Notice to explain — item by item")),
     h("div", { style: "border:2px solid var(--gold);border-radius:8px;padding:10px;line-height:1.55" },
@@ -2555,6 +2564,8 @@ function irItemsSheet(w, emp, sig, done) {
     late ? h("small", { class: "muted" }, warnErr("warn_late")) : null,
     status, body,
     late ? null : h("div", { class: "row", style: "margin-top:10px;gap:8px;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0" }, btnS, btnF),
+    late ? null : btnW,
+    late ? null : h("small", { class: "muted", style: "display:block;margin-top:4px" }, evL("기한까지 제출하지 않으면 해명 포기로 처리돼요. 해명 포기 후 재발하면 무조건 경고예요.", "If nothing is submitted by the deadline, it counts as waived. Waived + repeated = warning, no exceptions.")),
     h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", id: "iri-later", onclick: () => { close(); done && done(false); } }, must ? evL("나중에 이어서", "Continue later") : t("close")))], { lock: true });
   db.empIrItemsLoad(EMP.no, EMP.pin, w.id).then(r => { for (const a of (r.answers || [])) ans.set(a.n, { text: a.text || "", proof: a.proof || [] }); draw(); }).catch(() => draw());
 }
