@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-13c",
+    ko: ["📝 해명 요청(IR)이 '둘 중 하나'로 올 수 있어요.", "A(영수증을 다 찾아서 지출마다 사진 넣기) 또는 B(질문에 정확하게 설명하기) 중 하나를 골라서 끝내면 돼요. 중간에 💾 임시저장할 수 있어요."],
+    en: ["📝 A notice to explain (IR) can now be 'choose one'.", "Choose A (find every receipt and add a photo for each expense) or B (answer the questions exactly) and finish that one. You can 💾 save a draft and continue later."] },
   { id: "2026-12-12i",
     ko: ["📝 해명 요청(IR)이 항목별로 올 수 있어요.", "항목마다 칸이 따로 있어요. 하나씩 답하고, 증빙 사진이 있으면 항목마다 올리세요. 중간에 💾 임시저장하고 나중에 이어서 쓸 수 있어요. 모든 항목을 적어야 제출(사인)돼요.", "🚫 '해명 포기'를 고르거나 기한까지 안 내면 해명 포기로 기록돼요. 그 뒤 캐시북 문제가 다시 생기면 무조건 경고로 넘어가요."],
     en: ["📝 Notices to explain (IR) can now come item by item.", "Each item has its own box. Answer one by one and add proof photos to each item if you have them. You can 💾 save a draft and continue later. You can submit (sign) only after every item is answered.", "🚫 If you choose 'Waive explanation' or do not submit by the deadline, it is recorded as waived. If a cash book problem happens again after that, it becomes a warning automatically."] },
@@ -2518,6 +2521,7 @@ function irDoc(w, e, sig) {
 // 항목별 해명 IR (ai_state = 'items', AI 없음 · 사장님 2026-12-12): 항목마다 답 + 증빙 사진(선택), 임시저장 가능, 다 쓰면 제출(사인)
 function irItemsSheet(w, emp, sig, done) {
   const items = w.ai_items || [], ans = new Map(), late = warnLate(w);
+  if (items.some(it => it.grp)) return irChoiceSheet(w, emp, sig, done);
   const body = h("div", {}, h("small", { class: "muted" }, evL("불러오는 중…", "Loading…")));
   const status = h("div", { style: "font-weight:700;margin:8px 0" });
   const collect = () => items.map(it => { const a = ans.get(it.n) || {}; return { n: it.n, text: (a.text || "").trim(), proof: a.proof || [] }; });
@@ -2568,6 +2572,76 @@ function irItemsSheet(w, emp, sig, done) {
     late ? null : h("small", { class: "muted", style: "display:block;margin-top:4px" }, evL("기한까지 제출하지 않으면 해명 포기로 처리돼요. 해명 포기 후 재발하면 무조건 경고예요.", "If nothing is submitted by the deadline, it counts as waived. Waived + repeated = warning, no exceptions.")),
     h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", id: "iri-later", onclick: () => { close(); done && done(false); } }, must ? evL("나중에 이어서", "Continue later") : t("close")))], { lock: true });
   db.empIrItemsLoad(EMP.no, EMP.pin, w.id).then(r => { for (const a of (r.answers || [])) ans.set(a.n, { text: a.text || "", proof: a.proof || [] }); draw(); }).catch(() => draw());
+}
+// 둘 중 하나 IR (사장님 2026-12-13): A = 영수증 다 찾아서 지출마다 사진 / B = 질문에 정확히 설명. 선택은 answers n=0.
+// 저장은 바뀐 항목만 보냄 (서버가 병합) — 사진이 많아서.
+function irChoiceSheet(w, emp, sig, done) {
+  const items = w.ai_items || [], ans = new Map(), dirty = new Set(), late = warnLate(w);
+  const A = items.filter(it => it.grp === "A"), B = items.filter(it => it.grp === "B");
+  let choice = "";
+  const body = h("div", {}, h("small", { class: "muted" }, evL("불러오는 중…", "Loading…")));
+  const status = h("div", { style: "font-weight:700;margin:8px 0" });
+  const pick = h("div", { class: "row", style: "gap:8px;margin:8px 0" });
+  const mark = n => { dirty.add(n); upd(); };
+  const upd = () => {
+    if (choice === "A") { const k = A.filter(it => (ans.get(it.n)?.proof || []).length).length; status.textContent = evL(`영수증 넣은 지출 ${k}/${A.length}`, `Receipts added ${k}/${A.length}`); }
+    else if (choice === "B") { const k = B.filter(it => (ans.get(it.n)?.text || "").trim().length >= 20).length; status.textContent = evL(`답한 질문 ${k}/${B.length}`, `Questions answered ${k}/${B.length}`); }
+    else status.textContent = evL("먼저 A 또는 B를 고르세요", "First choose A or B"); };
+  const drawPick = () => { pick.innerHTML = "";
+    for (const [k, ko, en] of [["A", "A · 영수증 다 찾아서 넣기", "A · Find and add ALL receipts"], ["B", "B · 정확하게 설명하기", "B · Explain exactly"]])
+      pick.append(h("button", { class: "btn" + (choice === k ? " primary" : ""), type: "button", id: "irc-" + k, style: "flex:1;padding:10px", disabled: late || null,
+        onclick: () => { choice = k; dirty.add(0); drawPick(); draw(); } }, evL(ko, en))); };
+  const draw = () => { body.innerHTML = "";
+    const list = choice === "A" ? A : choice === "B" ? B : [];
+    if (choice === "A") body.append(h("small", { class: "muted", style: "display:block" }, evL("지출마다 그 영수증 사진을 넣으세요. 설명은 필요 없어요. 모든 지출에 사진이 있어야 제출돼요.", "Add the receipt photo for each expense. No explanation needed. Every expense needs a photo before you can submit.")));
+    if (choice === "B") body.append(h("small", { class: "muted", style: "display:block" }, evL("항목별 설명은 필요 없어요. 아래 질문에만 정확하게 답하세요 (20자 이상).", "No item-by-item explanation. Answer only the questions below, exactly (20+ characters).")));
+    list.forEach(it => { const a = ans.get(it.n) || { text: "", proof: [] }; ans.set(it.n, a);
+      const isA = it.grp === "A";
+      const ta = isA ? null : h("textarea", { rows: 5, maxlength: 1500, style: "width:100%", id: "iri-" + it.n, placeholder: evL("정확하게 적어 주세요", "Write exactly"), disabled: late || null, oninput: e => { a.text = e.target.value; mark(it.n); } });
+      if (ta) ta.value = a.text || "";
+      body.append(h("div", { style: "border-top:1px solid var(--line);padding:10px 0", id: "irw-" + it.n },
+        h("div", { style: "font-weight:700;white-space:pre-wrap" }, (isA ? "" : it.n - 100 + ". ") + (lang === "ko" && it.text_ko ? it.text_ko : it.text)),
+        lang === "ko" || !it.text_ko ? null : h("div", { class: "muted", style: "font-size:13px;white-space:pre-wrap" }, it.text_ko),
+        ta, late || !isA ? null : absPhotoPicker(a.proof, () => mark(it.n)))); });
+    upd(); };
+  const payload = () => [{ n: 0, text: choice, proof: [] }, ...[...dirty].filter(n => n).map(n => { const a = ans.get(n) || {}; return { n, text: (a.text || "").trim(), proof: a.proof || [] }; })];
+  const send = async final => {
+    if (final && !choice) return toast(evL("A 또는 B를 고르세요", "Choose A or B"));
+    if (final && choice === "A") { const m = A.find(it => !(ans.get(it.n)?.proof || []).length); if (m) { toast(evL("사진 없는 지출이 있어요: " + (m.text_ko || m.text).split("\n")[0], "This expense has no photo: " + m.text.split("\n")[0])); document.getElementById("irw-" + m.n)?.scrollIntoView({ block: "center" }); return; } }
+    if (final && choice === "B") { const m = B.find(it => (ans.get(it.n)?.text || "").trim().length < 20); if (m) { toast(evL(`${m.n - 100}번 질문에 정확하게 답해 주세요`, `Please answer question ${m.n - 100} exactly`)); document.getElementById("iri-" + m.n)?.focus(); return; } }
+    btnS.disabled = btnF.disabled = true;
+    try { const r = await db.empIrItemsSave(EMP.no, EMP.pin, w.id, payload(), final);
+      if (!r.ok && r.err === "need_sig") { close(); toast(warnErr("need_sig")); return renderSignFirst(); }
+      if (!r.ok) throw new Error(r.err === "ir_choice" ? evL("A 또는 B를 고르세요", "Choose A or B") : r.err === "ir_item_photo" ? evL("사진 없는 지출이 있어요", "An expense has no photo") : r.err === "ir_item_text" ? evL("질문에 정확하게 답해 주세요", "Please answer every question") : warnErr(r.err));
+      dirty.clear();
+      if (final) { w.ack_at = r.ack_at; w.explain = "submitted"; w.explain_at = r.explain_at; close(); toast(evL("제출했어요", "Submitted")); done && done(true); }
+      else toast(evL(`임시저장했어요 · 남은 ${r.missing}개`, `Saved · ${r.missing} left`));
+    } catch (e) { toast(errMsg(e)); }
+    btnS.disabled = btnF.disabled = false; };
+  const btnS = h("button", { class: "btn", type: "button", id: "iri-save", style: "flex:1", onclick: () => send(false) }, "💾 " + evL("임시저장", "Save draft"));
+  const btnF = h("button", { class: "btn primary", type: "button", id: "iri-send", style: "flex:1", onclick: () => send(true) }, "✍️ " + evL("제출 (사인)", "Submit (sign)"));
+  const btnW = h("button", { class: "btn danger", type: "button", id: "iri-waive", style: "width:100%;margin-top:8px", onclick: () => confirmSheet(evL(
+      "해명을 포기할까요?\n\n포기하면 할 말이 없는 것으로 기록돼요. 이후 캐시북 문제가 다시 생기면(재발) 이 건은 무조건 경고로 넘어가요. 포기하면 되돌릴 수 없어요.",
+      "Waive your explanation?\n\nIt is recorded that you have nothing to say. If a cash book problem happens again, this notice is converted to a WARNING automatically. You cannot undo this."), async () => {
+      try { const r = await db.empIrWaive(EMP.no, EMP.pin, w.id);
+        if (!r.ok && r.err === "need_sig") { close(); toast(warnErr("need_sig")); return renderSignFirst(); }
+        if (!r.ok) throw new Error(warnErr(r.err));
+        w.ack_at = r.ack_at; w.explain = "waived"; w.explain_at = r.explain_at; close(); toast(evL("해명 포기로 기록했어요", "Recorded: explanation waived")); done && done(true);
+      } catch (e) { toast(errMsg(e)); } }) }, "🚫 " + evL("해명 포기", "Waive explanation"));
+  const must = warnMust(w);
+  const close = sheet([h("h3", { style: "color:var(--gold)" }, "📝 " + evL("해명 요청 — 둘 중 하나", "Notice to explain — choose one")),
+    h("div", { style: "border:2px solid var(--gold);border-radius:8px;padding:10px;line-height:1.55" },
+      h("div", {}, h("b", {}, absDayL(String(w.day))), " · ", h("b", {}, warnCatL(w.cat))),
+      h("div", { style: "white-space:pre-wrap;margin:6px 0;font-size:15px" }, w.detail)),
+    h("small", { class: "muted", style: "display:block;margin:8px 0" }, evL(`기한: ${fmtD(w.explain_by)}. 중간에 임시저장할 수 있어요.`, `Deadline: ${fmtD(w.explain_by)}. You can save a draft and continue later.`)),
+    must ? h("div", { style: "font-weight:700;color:var(--bad);margin:4px 0" }, evL("⚠️ 제출할 때까지 앱을 열 때마다 다시 떠요.", "⚠️ This opens every time you open the app until you submit.")) : null,
+    late ? h("small", { class: "muted" }, warnErr("warn_late")) : null,
+    pick, status, body,
+    late ? null : h("div", { class: "row", style: "margin-top:10px;gap:8px;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0" }, btnS, btnF),
+    late ? null : btnW,
+    late ? null : h("small", { class: "muted", style: "display:block;margin-top:4px" }, evL("기한까지 제출하지 않으면 해명 포기로 처리돼요. 해명 포기 후 재발하면 무조건 경고예요.", "If nothing is submitted by the deadline, it counts as waived. Waived + repeated = warning, no exceptions.")),
+    h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", id: "iri-later", onclick: () => { close(); done && done(false); } }, must ? evL("나중에 이어서", "Continue later") : t("close")))], { lock: true });
+  db.empIrItemsLoad(EMP.no, EMP.pin, w.id).then(r => { for (const a of (r.answers || [])) { if (a.n === 0) choice = ["A", "B"].includes(a.text) ? a.text : ""; else ans.set(a.n, { text: a.text || "", proof: a.proof || [] }); } drawPick(); draw(); }).catch(() => { drawPick(); draw(); });
 }
 function irSheet(w, emp, sig, done) {
   if (w.ai_items && w.ai_state === "items" && !w.explain) return irItemsSheet(w, emp, sig, done);
