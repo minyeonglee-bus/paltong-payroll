@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-14",
+    ko: ["⏱ IR(해명 요청)이 있어도 출근·퇴근·휴게를 찍을 수 있어요.", "IR은 앱을 열 때마다 다시 뜨지만 '나중에'를 누르고 출퇴근할 수 있어요. 기한 안에 꼭 제출하세요. (사인 안 한 경고는 그대로 출근이 막혀요)"],
+    en: ["⏱ You can clock in / out and take breaks even with an open IR.", "The IR still opens every time you open the app, but you can press 'later' and clock in. Submit it before the deadline. (An unsigned warning still blocks clocking in.)"] },
   { id: "2026-12-13c",
     ko: ["📝 해명 요청(IR)이 '둘 중 하나'로 올 수 있어요.", "A(영수증을 다 찾아서 지출마다 사진 넣기) 또는 B(질문에 정확하게 설명하기) 중 하나를 골라서 끝내면 돼요. 중간에 💾 임시저장할 수 있어요."],
     en: ["📝 A notice to explain (IR) can now be 'choose one'.", "Choose A (find every receipt and add a photo for each expense) or B (answer the questions exactly) and finish that one. You can 💾 save a draft and continue later."] },
@@ -2451,6 +2454,8 @@ const warnWaivedL = w => evL(`해명 포기 (${warnByD(w)} 기한 내 미제출)
 const warnWaivedEn = w => `No ${isIR(w) ? "report" : "explanation"} was received by the deadline (${new Date(w.explain_by || new Date(new Date(w.issued_at).getTime() + 5 * 864e5)).toLocaleDateString("en-PH", { timeZone: "Asia/Manila", year: "numeric", month: "long", day: "numeric" })}). The employee is deemed to have waived the right to explain. / 기한 내 해명 없음 — 해명 포기`;
 // must be done before using the app (owner 11/23: "나중에" was pressed by everyone) — unsigned warning, or IR still writable
 const warnMust = w => !w.ack_at && !w.refused_at && w.status !== "void" && !(isIR(w) && warnLate(w));
+// IR no longer blocks the app or clocking (owner 2026-12-14: IRs can be long) — only unsigned warnings do
+const irOpenNote = () => h("div", { style: "font-weight:700;color:var(--bad);margin:4px 0" }, evL("⚠️ 제출할 때까지 앱을 열 때마다 다시 떠요. 출퇴근·휴게는 그동안에도 찍을 수 있어요.", "⚠️ This opens every time you open the app until you submit. You can still clock in / out and take breaks meanwhile."));
 const warnMustNote = () => h("div", { style: "font-weight:700;color:var(--bad);margin:4px 0" }, evL("⛔ 이걸 끝내야 앱을 쓸 수 있어요 (출퇴근 포함).", "⛔ Finish this first to use the app (including clock in / out)."));
 const warnPill = w => h("span", { class: "pill " + (w.ack_at ? "paid" : w.refused_at ? "late" : "draft") },
   isIR(w) ? (w.ack_at ? evL("IR 제출함", "IR submitted") : w.refused_at ? evL("서명 거부", "Refused to sign") : warnLate(w) ? evL("해명 포기", "Waived") : evL("IR 써 주세요", "Please write IR")) :
@@ -2461,7 +2466,7 @@ const warnErr = e => ({ warn_late: evL("해명 기한(통지 후 5일)이 지났
 function warnPunchBlocked(btns) {
   btns?.forEach(b => b.disabled = false);
   const close = sheet([h("h3", { style: "color:var(--bad)" }, "⛔ " + evL("출근을 찍을 수 없어요", "You can't clock in yet")),
-    h("p", { style: "font-size:15px;line-height:1.55" }, evL("확인 안 한 경고 또는 IR이 있어요. 경고는 사인, IR은 제출해야 출근을 찍을 수 있어요.", "You have a warning or IR request you haven't finished. Sign the warning / submit the IR first, then clock in.")),
+    h("p", { style: "font-size:15px;line-height:1.55" }, evL("확인 안 한 경고가 있어요. 경고에 사인해야 출근을 찍을 수 있어요. (IR은 출근을 막지 않아요)", "You have a warning you haven't signed. Sign it first, then clock in. (An IR does not block clocking in.)")),
     h("div", { class: "row", style: "margin-top:10px" }, h("span", { class: "sp" }), h("button", { class: "btn primary", type: "button", id: "warn-block-go", style: "padding:12px;font-size:16px", onclick: () => { close(); EMP.warn = null;
       warnReminder().then(shown => { if (shown) EMP.afterWarn = () => renderStaffHome(); else renderStaffHome(); }); } }, "✍️ " + evL("지금 확인하기", "Check it now")))], { lock: true });
 }
@@ -2659,7 +2664,7 @@ function irSheet(w, emp, sig, done) {
       close(); toast(evL("IR을 제출했어요 · 서류 탭에서 인쇄할 수 있어요", "IR submitted · you can print it in the Documents tab")); done && done(true);
     } catch (e) { go.disabled = false; toast(errMsg(e)); } };
   const must = warnMust(w);
-  const later = must ? null : h("button", { class: "btn", type: "button", id: "ir-later", onclick: () => { close(); done && done(false); } }, t("close"));
+  const later = h("button", { class: "btn", type: "button", id: "ir-later", onclick: () => { close(); done && done(false); } }, must ? evL("나중에 쓰기", "Write later") : t("close"));
   const close = sheet([h("h3", { id: "ir-pop", style: "color:var(--gold)" }, "📝 " + evL("IR (경위서) 작성 요청", "Incident Report (IR) request")),
     h("div", { style: "border:2px solid var(--gold);border-radius:8px;padding:10px;line-height:1.55" },
       h("div", {}, h("b", {}, absDayL(String(w.day))), " · ", h("b", {}, warnCatL(w.cat)), w.order_no ? " · #" + String(w.order_no).replace(/^#/, "") : ""),
@@ -2669,7 +2674,7 @@ function irSheet(w, emp, sig, done) {
       `경고가 아니에요 (횟수에 안 들어가요). 무슨 일이 있었는지, 왜 그렇게 됐는지 사실대로 적어 주세요. 기한: ${fmtD(w.explain_by)}. 기한까지 안 내면 할 말이 없는 것으로 보고 있는 기록으로 판단해요.`,
       `This is not a warning (not counted). Please write honestly what happened and why. Deadline: ${fmtD(w.explain_by)}. If nothing is submitted by then, it will be decided on the available records.`)),
     w.explain ? h("div", { style: "background:var(--line);border-radius:6px;padding:8px;white-space:pre-wrap" }, "📝 " + w.explain) : null,
-    must ? warnMustNote() : null,
+    must ? irOpenNote() : null,
     ex, !canWrite && !w.explain ? h("small", { class: "muted" }, warnErr("warn_late")) : null,
     h("div", { class: "row", style: "margin-top:10px;gap:8px" }, later, go),
     must ? null : h("div", { class: "row", style: "margin-top:6px" }, h("span", { class: "sp" }), h("button", { class: "btn sm ghost", type: "button", onclick: () => docSheet(irDoc(w, emp, sig), warnDocName(w, emp)) }, "🖨 " + t("print")))], { lock: true });
