@@ -452,6 +452,7 @@ function docSheet(doc, fileName) {
 async function docImage(doc, fileName) {
   const { default: html2canvas } = await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm");
   const copy = doc.cloneNode(true); copy.style.maxWidth = "none"; copy.style.width = "720px";
+  copy.querySelectorAll(".noprint, .btn").forEach(x => x.remove());   // same as print: no buttons in the picture, it ends at the signatures (owner 2026-12-15)
   const wrap = h("div", { style: "position:fixed;left:-10000px;top:0;width:720px;background:#fff" }, copy); document.body.append(wrap);
   try {
     await Promise.all([...copy.querySelectorAll("img")].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
@@ -720,6 +721,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-15-share",
+    ko: ["📤 급여명세서를 사진으로 공유하면 이제 서명까지만 나와요 (아래 버튼은 안 찍혀요)."],
+    en: ["📤 When you share your payslip as a picture, it now ends at the signatures (the buttons are no longer in the picture)."] },
   { id: "2026-12-15-break",
     ko: ["☕ 근무 중 테이블(홀) 손님이 있었으면 휴게 사유서(IR)를 안 써도 돼요. 못 쉰 휴게 시간은 급여에 자동으로 들어가요.", "🛵 배달·포장 주문만 있을 때는 쉬어도 돼요. 테이블 손님이 한 번도 없던 근무에서 안 쉬면 전처럼 지급되지 않고 사유서가 와요.", "쉴 때는 꼭 '쉬는 시간 시작 / 끝'을 누르세요. '끝'을 안 누르면 사유서가 와요."],
     en: ["☕ If there were table (dine-in) customers during your shift, you do not need to write a break IR. The break time you could not take is added to your pay automatically.", "🛵 When there are only delivery / pickup orders, you can take your break. If your shift had no table customers at all and you did not rest, it is still not paid and an IR comes.", "Always press 'Break start / end' when you rest. Not pressing 'Break end' still brings an IR."] },
