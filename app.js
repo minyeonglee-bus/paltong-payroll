@@ -720,6 +720,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-15-break",
+    ko: ["☕ 근무 중 테이블(홀) 손님이 있었으면 휴게 사유서(IR)를 안 써도 돼요. 못 쉰 휴게 시간은 급여에 자동으로 들어가요.", "🛵 배달·포장 주문만 있을 때는 쉬어도 돼요. 테이블 손님이 한 번도 없던 근무에서 안 쉬면 전처럼 지급되지 않고 사유서가 와요.", "쉴 때는 꼭 '쉬는 시간 시작 / 끝'을 누르세요. '끝'을 안 누르면 사유서가 와요."],
+    en: ["☕ If there were table (dine-in) customers during your shift, you do not need to write a break IR. The break time you could not take is added to your pay automatically.", "🛵 When there are only delivery / pickup orders, you can take your break. If your shift had no table customers at all and you did not rest, it is still not paid and an IR comes.", "Always press 'Break start / end' when you rest. Not pressing 'Break end' still brings an IR."] },
   { id: "2026-12-14",
     ko: ["⏱ IR(해명 요청)이 있어도 출근·퇴근·휴게를 찍을 수 있어요.", "IR은 앱을 열 때마다 다시 뜨지만 '나중에'를 누르고 출퇴근할 수 있어요. 기한 안에 꼭 제출하세요. (사인 안 한 경고는 그대로 출근이 막혀요)"],
     en: ["⏱ You can clock in / out and take breaks even with an open IR.", "The IR still opens every time you open the app, but you can press 'later' and clock in. Submit it before the deadline. (An unsigned warning still blocks clocking in.)"] },
@@ -1078,9 +1081,9 @@ const NOTICES = [
       "When your total break passes 1 hour, the app alerts you (sound / vibration / notification) every minute until you press 'Break end'.",
       "'I forgot to press it' is not an excuse. Not pressing Break end (it then counts until you clock out) or resting without pressing Break start is carelessness, and an IR (explanation letter) request is sent automatically.",
       "Your break times are checked automatically against the times when there are dine-in customers (tables open) in the order app.",
-      "Taking a break while there are customers is subject to an IR (Incident Report). If you press 'Break start' while there are customers, the app warns you first. If your break overlaps customers / orders for 5 minutes or more, an IR request is sent to you AUTOMATICALLY.",
-      "If customers were there the whole time and you really could not take your meal break, the break time you could not take is added to your pay.",
-      "If there was a quiet time with no customers (30 minutes or more) but you did not take your break, that break time is not paid as extra. This is a break rule not followed, and an IR (explanation letter) request is sent to you automatically after you clock out.",
+      "If you press 'Break start' while there are table customers, the app warns you first — please take care of them first. When there are only delivery / pickup orders, you can take your break. (Changed Dec 15: no IR for this.)",
+      "If there were table customers during your shift and you could not take your full break, the break time you could not take is added to your pay. No IR is needed. (Changed Dec 15)",
+      "If there were no table customers at all during your shift (only deliveries / pickup, or no orders) but you did not take your break, that break time is not paid as extra. This is a break rule not followed, and an IR (explanation letter) request is sent to you automatically after you clock out.",
       "Customers are not here all day — every day there are always two or three hours with no customers. Please take your rest at those times, not when customers are here."],
     ko: [
       "이 규칙은 2026년 11월 26일 오전부터 시행해요.",
@@ -1091,9 +1094,9 @@ const NOTICES = [
       "쉬는 시간 합계가 1시간을 넘으면 '쉬는 시간 끝'을 누를 때까지 앱이 1분마다 알림(소리·진동·푸시)을 보내요.",
       "'깜박하고 안 눌렀다'는 변명이 안 돼요. '끝'을 안 누르면(퇴근할 때까지 쉰 것으로 기록) 또는 '시작'을 안 누르고 쉬면, 왜 신경 쓰지 않았는지 부주의로 보고 사유서(IR) 요청이 자동으로 와요.",
       "쉬는 시간은 주문 앱의 홀 손님(테이블 열림) 시간과 자동으로 대조해요.",
-      "손님이 있을 때 쉬면 IR(경위서) 대상이에요. 손님이 있을 때 '쉬는 시간 시작'을 누르면 앱이 먼저 경고해요. 쉬는 시간이 손님·주문 시간과 5분 이상 겹치면 IR 요청이 자동으로 와요.",
-      "손님이 계속 있어서 정말 식사 휴게를 못 쉬었으면, 못 쉰 시간만큼 급여에 포함돼요.",
-      "손님이 없는 시간(30분 이상)이 있었는데 쉬지 않았으면, 그 휴게 시간은 따로 지급하지 않아요. 휴게 규칙을 안 지킨 것으로 보고, 퇴근 후 사유서(IR) 요청이 자동으로 와요.",
+      "테이블 손님이 있을 때 '쉬는 시간 시작'을 누르면 앱이 먼저 알려줘요 — 손님을 먼저 챙겨 주세요. 배달·포장 주문만 있을 때는 쉬어도 돼요. (12/15 변경: 이걸로 IR은 안 나가요)",
+      "근무 중 테이블 손님이 있어서 휴게를 다 못 쉬었으면, 못 쉰 시간만큼 급여에 포함돼요. 사유서는 안 써도 돼요. (12/15 변경)",
+      "근무 내내 테이블 손님이 한 번도 없었는데(배달·포장만 있거나 주문 없음) 쉬지 않았으면, 그 휴게 시간은 따로 지급하지 않아요. 휴게 규칙을 안 지킨 것으로 보고, 퇴근 후 사유서(IR) 요청이 자동으로 와요.",
       "손님이 하루 종일 있는 것도 아니고, 하루에 두세 시간은 꼭 손님이 없는 시간이 있어요. 쉬는 건 그때 하고, 손님이 있을 때는 일해 주세요."] },
   // owner 2026-11-20: staff who keep refusing government contributions. Agree → signed waiver (print). Disagree → "hand in your documents".
   // owner 2026-11-20 22:45: only two choices — agree, or "I will hand in my documents and register" (counted as not agreeing).
@@ -2784,11 +2787,11 @@ async function breakAdminCard() {
   const dayOf = x => { const d = new Date(x); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const bad = R.breaks.filter(b => b.cust_min > 0), lies = R.days.filter(d => d.deceit_min >= 10), paid = R.days.filter(d => d.paid_min > 0);
   card.append(h("h2", {}, "☕ " + evL("쉬는 시간 · 손님 시간 대조", "Breaks vs customer time")),
-    h("small", { class: "muted", style: "display:block;margin-bottom:8px" }, evL("11/26부터 · 손님 = 홀 테이블 열림 (주문 앱, 11/27부터 배달·포장 제외). 손님 있을 때 5분 이상 휴식 → IR 자동 요청 · 손님 없는 시간(30분 이상 이어진 것만, 12/1부터)에 휴게 안 씀 → 추가 지급 없음 + IR 자동 요청(휴게 규칙 미준수 · 경고·정직 자동 대상 아님) · 손님 때문에 못 씀 → 보너스로 자동 지급 (취소하려면 보너스 줄 삭제). 잘못 나간 IR은 경고 카드에서 무효. 지난 14일.",
-      "From 11/26 · customers = dine-in tables open (order app; delivery/pickup excluded from 11/27). Break with customers 5+ min → IR sent automatically · no break during quiet time (stretches of 30+ min only, from 12/1) → not paid as extra + IR sent automatically (break rule not followed · not used for automatic warnings/suspension) · not possible because of customers → paid automatically as a bonus line. Void a wrong IR on the Warnings card. Last 14 days.")));
+    h("small", { class: "muted", style: "display:block;margin-bottom:8px" }, evL("11/26부터 · 손님 = 홀 테이블 열림 (주문 앱, 11/27부터 배달·포장 제외). 12/15부터: 근무 중 테이블 손님 있었으면 IR 없음 + 못 쉰 만큼 보너스로 자동 지급 · 테이블 손님이 한 번도 없던 근무(배달만 포함)에 휴게 안 씀 → 추가 지급 없음 + IR 자동 요청(경고·정직 자동 대상 아님) · 쉬는 시간 끝 안 누름 → IR (취소하려면 보너스 줄 삭제). 잘못 나간 IR은 경고 카드에서 무효. 지난 14일.",
+      "From 11/26 · customers = dine-in tables open (order app; delivery/pickup excluded from 11/27). From 12/15: table customers during the shift → no IR, missed break paid automatically as a bonus line · no table customers at all (deliveries only included) and no break → not paid + IR sent automatically (not used for automatic warnings/suspension) · Break end not pressed → IR. Void a wrong IR on the Warnings card. Last 14 days.")));
   const sec = (title, rows, f) => rows.length ? h("div", { style: "margin-top:8px" }, h("b", {}, title), h("div", { class: "list" }, rows.map(f))) : null;
   card.append(
-    sec(evL("⚠️ 손님 있을 때 휴식 (IR 대상)", "⚠️ Break while customers (IR)"), bad, b => h("div", { class: "item" },
+    sec(evL("⚠️ 테이블 손님 있을 때 휴식 (12/15부터 자동 IR 없음)", "⚠️ Break while table customers (no automatic IR from 12/15)"), bad, b => h("div", { class: "item" },
       h("div", { class: "t" }, `${b.name} · ${md(b.start)} ${hm(b.start)}–${b.end ? hm(b.end) : "…"}`, h("span", { class: "pill late", style: "margin-left:6px" }, evL(`손님 ${b.cust_min}분`, `${b.cust_min} min`))),
       h("div", { class: "s" }, custL(b.cust) + (b.auto ? evL(" · 퇴근 때 자동 종료", " · closed at clock-out") : "")),
       b.ir_id ? h("span", { class: "pill draft" }, evL("📝 IR 자동 요청됨", "📝 IR sent automatically")) : h("button", { class: "btn sm", type: "button", onclick: () => askIR(b.employee_id, b.name, dayOf(b.start),
@@ -3006,12 +3009,12 @@ function breakBox(inNow) {
     try {
       const r = await db.empBreak(EMP.no, EMP.pin, act, force);
       if (!r.ok && r.err === "busy") {
-        const close = sheet([h("h3", { style: "color:var(--bad)" }, evL("⚠️ 지금 손님 · 주문이 있어요", "⚠️ There are customers / orders now")),
+        const close = sheet([h("h3", { style: "color:var(--bad)" }, evL("⚠️ 지금 테이블 손님이 있어요", "⚠️ There are table customers now")),
           h("p", {}, custL(r.cust)),
-          h("p", { style: "font-weight:700" }, evL("손님이 있을 때 쉬면 IR(경위서) 대상이에요. 일을 먼저 끝내고 손님이 없을 때 쉬세요.", "Taking a break while there are customers is subject to an IR. Finish the work first and rest when there are no customers.")),
+          h("p", { style: "font-weight:700" }, evL("손님을 먼저 챙기고, 테이블 손님이 없을 때 쉬세요. 못 쉰 시간은 급여에 들어가요.", "Please take care of the customers first and rest when there are no table customers. Break time you cannot take is added to your pay.")),
           h("div", { class: "row", style: "margin-top:10px" }, h("span", { class: "sp" }),
             h("button", { class: "btn", type: "button", onclick: () => close() }, evL("안 쉴게요", "I won't rest")),
-            h("button", { class: "btn ghost", type: "button", id: "break-force", onclick: () => { close(); go("start", true); } }, evL("그래도 쉬기 (IR 대상)", "Rest anyway (IR)")))]);
+            h("button", { class: "btn ghost", type: "button", id: "break-force", onclick: () => { close(); go("start", true); } }, evL("그래도 쉬기", "Rest anyway")))]);
         if (btn) btn.disabled = false; return;
       }
       if (!r.ok) { toast(r.err === "not_in" ? evL("출근 중일 때만 쉬는 시간을 찍을 수 있어요", "You can only take a break while clocked in") : r.err === "open" ? evL("이미 쉬는 중이에요", "You are already on a break") : r.err === "no_open" ? evL("쉬는 중이 아니에요", "You are not on a break") : pinErr(r.err)); }
@@ -3033,8 +3036,8 @@ function breakBox(inNow) {
         open ? "■ " + evL("쉬는 시간 끝", "Break end") : "☕ " + evL("쉬는 시간 시작", "Break start"))),
     B.need_s ? h("div", { style: "margin-top:4px;font-size:13px;font-weight:700" + (brkUsedS() > B.need_s ? ";color:var(--bad)" : "") },
       evL(`이번 근무 쉬는 시간 ${mmss(brkUsedS())} / ${mmss(B.need_s)} · 나눠서 쉬어도 돼요 (합계 1시간)`, `Break used this shift ${mmss(brkUsedS())} / ${mmss(B.need_s)} · you can split it (1 hour in total)`)) : null,
-    h("small", { class: "muted", style: "display:block;margin-top:4px" }, evL("쉴 때는 꼭 시작 · 끝을 누르세요 (깜박했다는 건 부주의 → 사유서). 손님 · 주문 있는 시간과 자동으로 대조해요. 손님 때문에 못 쉰 휴게는 급여에 포함돼요. 1시간이 지나면 끝을 누를 때까지 계속 알림이 와요.",
-      "Always press start and end when you rest ('I forgot' = carelessness → explanation letter). It is checked against customer / order time automatically. Meal break you could not take because of customers is paid. After 1 hour you get alerts until you press end.")),
+    h("small", { class: "muted", style: "display:block;margin-top:4px" }, evL("쉴 때는 꼭 시작 · 끝을 누르세요 (깜박했다는 건 부주의 → 사유서). 배달·포장 주문만 있을 때는 쉬어도 돼요. 테이블 손님 때문에 못 쉰 휴게는 급여에 포함돼요 (사유서 없음). 1시간이 지나면 끝을 누를 때까지 계속 알림이 와요.",
+      "Always press start and end when you rest ('I forgot' = carelessness → explanation letter). You can rest when there are only delivery / pickup orders. Meal break you could not take because of table customers is paid (no IR). After 1 hour you get alerts until you press end.")),
     recent.length ? h("div", { style: "margin-top:6px;font-size:13px;display:grid;gap:2px" }, recent.map(b => h("div", {},
       `${fmtT(b.start)}–${b.end ? fmtT(b.end) : "…"} · ${mins(b)}${evL("분", " min")}` + (b.auto ? evL(" (퇴근 때 자동 종료)", " (closed at clock-out)") : ""),
       b.cust_min ? h("b", { style: "color:var(--bad)" }, evL(` · ⚠️ 손님 ${b.cust_min}분 (${custL(b.cust)})`, ` · ⚠️ customers ${b.cust_min} min (${custL(b.cust)})`)) : null))) : null,
