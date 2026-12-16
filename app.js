@@ -657,22 +657,69 @@ const EVENT = { id: "ny2027", until: "2027-01-01",
     "If anyone is available and interested, please let us know.",
     "Thank you!"],
   days: [
-    { day: "2026-12-31", shift: "17-5", max: 8, ko: "12/31 (목) 17:00–05:00 특근 · ₱5,000", en: "Dec 31 (Thu) 5:00 PM – 5:00 AM shift · ₱5,000" },
+    { day: "2026-12-31", shift: "17-5", max: 5, ko: "12/31 (목) 17:00–05:00 특근 · ₱5,000", en: "Dec 31 (Thu) 5:00 PM – 5:00 AM shift · ₱5,000" },
     { day: "2027-01-01", shift: "5-32", max: 2, ko: "1/1 (금) 매장 지키기 · 식사 + 일당 별도", en: "Jan 1 (Fri) stay at the store · meal + separate day's pay",
       // owner 11/10: 1 person 05:00 – 08:00 next day; 2 people 05:00–17:00 and 17:00–08:00 (first to sign up takes the morning)
       note: { ko: "1명: 05:00 ~ 다음날 08:00 · 2명: 05:00–17:00 / 17:00–08:00 (먼저 신청한 사람이 05:00) · 최대 2명", en: "1 person: 5:00 AM – 8:00 AM next day · 2 people: 5 AM–5 PM / 5 PM–8 AM (first to sign up takes 5 AM) · max 2" } }] };
 const EV_DAYS = new Set(EVENT.days.map(d => d.day));
+/* 👨‍🍳 Kitchen picks its 12/31 shift again (owner 2026-12-16 · supabase/pr_event_ny_kitchen.sql): 3 shifts with their own caps.
+   Same people as pr_team_of() = 'kitchen'. Answer = "work:<shift>" / "off". Popup after login until answered. */
+const EV_KIT = { day: "2026-12-31", emp_nos: ["00001", "00002", "00003", "00004", "00005"],
+  intro: { ko: "주방 12/31 근무 시간이 바뀌었어요. 전에 고른 것은 취소됐으니 아래에서 다시 골라 주세요. 먼저 고른 사람이 자리를 가져가요.",
+    en: "The kitchen shifts for December 31 have changed. Your earlier answer was cleared, so please choose again below. First come, first served." },
+  slots: [
+    { shift: "8-15", max: 1, pay: "₱3,000", ko: "오전 8시 – 오후 3시", en: "8:00 AM – 3:00 PM", note: { ko: "가게 지키기 · 청소 · 재료 준비 (장사 안 함)", en: "Watch the store, cleaning, food prep (store not open for business)" } },
+    { shift: "15-3", max: 2, pay: "₱5,000", ko: "오후 3시 – 새벽 3시", en: "3:00 PM – 3:00 AM", note: { ko: "기본급 + 인센티브", en: "Basic pay + incentive" } },
+    { shift: "17-5", max: 2, pay: "₱5,000", ko: "오후 5시 – 새벽 5시", en: "5:00 PM – 5:00 AM", note: { ko: "기본급 + 인센티브", en: "Basic pay + incentive" } }] };
+const isKit = emp => EV_KIT.emp_nos.includes(emp?.emp_no);
+function kitPick(r, after) {
+  const cur = ((r.resp || []).find(x => x.day === EV_KIT.day)) || null, open = today() < EV_KIT.day;
+  const key = cur ? (cur.choice === "work" ? "work:" + cur.slot : "off") : "";
+  const go = async (choice, ev) => { if (choice === key) return; const b = ev.currentTarget; b.disabled = true;
+    try { const x = await db.empEventSet(EMP.no, EMP.pin, EVENT.id, EV_KIT.day, choice);
+      if (!x.ok) throw new Error(x.err === "ev_closed" ? evL("마감됐어요", "Closed") : x.err === "ev_full" ? evL("방금 마감됐어요. 다른 시간을 골라 주세요", "This shift just got full. Please choose another") : pinErr(x.err, "noData"));
+      toast(evL("반영됐어요 · 스케줄에 저장", "Saved · added to the schedule"));
+      db.empView(EMP.no, EMP.pin).then(v => { EMP.data = v; }).catch(() => { });
+      after(true);
+    } catch (er) { toast(errMsg(er)); b.disabled = false; after(false); } };
+  const row = (choice, off, kids) => h("button", { class: "btn" + (key === choice ? " primary" : ""), type: "button", "data-pick": choice, disabled: !open || off,
+    style: "display:block;width:100%;padding:12px;margin:0 0 8px;text-align:left;line-height:1.45;white-space:normal;height:auto", onclick: ev => go(choice, ev) }, kids);
+  return h("div", { class: "ev-kit" }, EV_KIT.slots.map(s => {
+    const n = +((r.slots || {})[s.shift] || 0), left = Math.max(0, s.max - n), me = key === "work:" + s.shift;
+    return row("work:" + s.shift, !me && left === 0, [
+      h("div", { style: "font-weight:700;font-size:16px" }, (me ? "✓ " : "") + evL(s.ko, s.en) + " · " + s.pay),
+      h("div", { style: "font-size:13px" }, evL(s.note.ko, s.note.en)),
+      h("div", { style: "font-size:13px;font-weight:700" }, left === 0 ? evL(`마감 (${n}/${s.max}명)`, `Full (${n}/${s.max})`) : evL(`자리 ${left}개 남음 (최대 ${s.max}명)`, `${left} spot${left > 1 ? "s" : ""} left (max ${s.max})`))]);
+  }), row("off", false, h("div", { style: "font-weight:700;font-size:16px" }, (key === "off" ? "✓ " : "") + evL("휴무 원함", "I want the day off"))),
+    h("small", { class: "muted" }, !cur ? evL("아직 선택 안 함", "Not answered yet") : open ? evL("12/30까지 바꿀 수 있어요 (자리가 있을 때)", "You can change it until Dec 30 (if a spot is open)") : ""));
+}
+/* popup for kitchen staff who have not chosen yet. "Later" closes it (clock-in is never blocked); it comes back the next time the app opens. */
+async function kitchenEventPopup(next) {
+  if (EMP.preview || !isKit(EMP.data?.employee) || today() >= EV_KIT.day) return next();
+  let r; try { r = await db.empEventGet(EMP.no, EMP.pin, EVENT.id); } catch { return next(); }
+  if (!r?.ok || (r.resp || []).some(x => x.day === EV_KIT.day)) return next();
+  let close; const body = h("div", {});
+  const fin = () => { close(); renderStaffHome(); next(); };
+  const draw = x => body.replaceChildren(kitPick(x, ok => ok ? fin() : db.empEventGet(EMP.no, EMP.pin, EVENT.id).then(y => { if (y.ok) draw(y); }).catch(() => { })));
+  draw(r);
+  close = sheet([h("div", { id: "kit-pop" }, h("h3", { style: "margin-top:0" }, "🎆 " + evL("12/31 주방 근무를 다시 골라 주세요", "Kitchen: please choose your Dec 31 shift again")),
+    h("p", { style: "font-size:15px;line-height:1.55" }, evL(EV_KIT.intro.ko, EV_KIT.intro.en)), body,
+    h("button", { class: "btn", type: "button", id: "kit-later", style: "width:100%;margin-top:10px", onclick: fin }, evL("나중에 (앱을 열면 다시 떠요)", "Later (shows again when you open the app)")))], { lock: true });
+}
 const evL = (ko, en) => lang === "ko" ? ko : en;
 function myEventCard() {
   if (today() > EVENT.until) return null;
+  const kit = isKit(EMP.data?.employee);
   const card = h("div", { class: "card", id: "my-event", style: "border:2px solid var(--gold)" }, h("h2", {}, "🎆 " + evL("12/31 · 1/1 근무 안내", "Dec 31 · Jan 1 schedule")));
-  card.append(h("div", { style: "font-size:14px;line-height:1.55;margin-bottom:10px" }, EVENT.notice.map(x => Array.isArray(x)
+  card.append(h("div", { style: "font-size:14px;line-height:1.55;margin-bottom:10px" }, (kit ? [evL(EV_KIT.intro.ko, EV_KIT.intro.en), evL("12/31 급여는 근무가 끝나면 바로 전액 드려요. 정규 급여에는 안 들어가요.", "Your December 31 pay is given in full after the shift. It is not included in the regular payroll."), ...EVENT.notice.slice(5, 7)] : EVENT.notice).map(x => Array.isArray(x)
     ? h("ul", { style: "margin:4px 0 8px;padding-left:20px" }, x.map(y => h("li", {}, h("b", {}, y))))
     : h("p", { style: "margin:0 0 8px" }, x))));
   const body = h("div", {}, h("span", { class: "muted" }, "…")); card.append(body);
-  const draw = (resp, work, maxes) => { body.innerHTML = "";
+  const draw = (resp, work, maxes, slots) => { body.innerHTML = "";
     const mine = Object.fromEntries((resp || []).map(r => [r.day, r.choice])), shOf = Object.fromEntries((resp || []).map(r => [r.day, r.shift]));
     for (const d of EVENT.days) {
+      if (kit && d.day === EV_KIT.day) { body.append(h("div", { style: "border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px" },
+        h("div", { style: "font-weight:700;margin-bottom:6px" }, evL("12/31 (목) 주방 근무", "Dec 31 (Thu) kitchen shift")), kitPick({ resp, slots }, () => load()))); continue; }
       // owner 11/10 17:39: 12/31 closed at 8, 1/1 max 2 → show "마감" or "N자리 남음"; a spot reopens when someone switches to off
       const mx = +((maxes || {})[d.day] || d.max || 0), n = +((work || {})[d.day] || 0), left = mx ? Math.max(0, mx - n) : null;
       const cur = mine[d.day], open = today() < d.day, full = mx && cur !== "work" && left === 0;
@@ -693,7 +740,7 @@ function myEventCard() {
         h("small", { class: "muted", style: "display:block;margin-top:4px" }, !cur ? evL("아직 선택 안 함", "Not answered yet")
           : (cur === "work" ? evL("근무 원함 → 스케줄 ", "Work → schedule ") + SHIFT_LABEL(shOf[d.day] || d.shift) : evL("휴무 원함 → 스케줄 휴무", "Day off → schedule OFF")) + (open ? evL(" · 전날까지 바꿀 수 있어요", " · you can change it until the day before") : ""))));
     } };
-  const load = () => db.empEventGet(EMP.no, EMP.pin, EVENT.id).then(r => draw(r.ok ? r.resp : [], r.ok ? r.work : {}, r.ok ? r.max : {})).catch(() => draw([], {}, {}));
+  const load = () => db.empEventGet(EMP.no, EMP.pin, EVENT.id).then(r => draw(r.ok ? r.resp : [], r.ok ? r.work : {}, r.ok ? r.max : {}, r.ok ? r.slots : {})).catch(() => draw([], {}, {}));
   load();
   return card;
 }
@@ -710,9 +757,12 @@ async function eventAdminCard() {
     const mine = rows.filter(r => r.day === d.day), work = mine.filter(r => r.choice === "work").map(r => { const n = nm(r.employee_id), sh = plan[n.trim().toLowerCase() + "|" + d.day]; return n + (sh && sh !== "off" ? ` (${SHIFT_LABEL(sh)})` : ""); }), off = mine.filter(r => r.choice === "off").map(r => nm(r.employee_id));
     const none = emps.filter(e => !mine.some(r => r.employee_id === e.id)).map(e => e.name);
     const line = (lbl, list, color) => h("div", { style: "font-size:14px;margin-top:2px" }, h("b", { style: color ? "color:" + color : "" }, `${lbl} ${list.length}`), list.length ? " · " + list.join(", ") : "");
-    const left = d.max ? Math.max(0, d.max - work.length) : null;
+    const split = d.day === EV_KIT.day, nOther = split ? mine.filter(r => r.choice === "work" && !r.slot).length : work.length;
+    const left = d.max ? Math.max(0, d.max - nOther) : null;
+    const kitLines = split ? EV_KIT.slots.map(s => { const w = mine.filter(r => r.choice === "work" && r.slot === s.shift).map(r => nm(r.employee_id));
+      return h("div", { style: "font-size:14px;margin-top:2px" }, h("b", {}, evL("👨‍🍳 주방 ", "👨‍🍳 Kitchen ") + `${SHIFT_LABEL(s.shift)} · ${s.pay} · ${w.length}/${s.max}`), w.length ? " · " + w.join(", ") : ""); }) : [];
     card.append(h("div", { style: "border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px" }, h("div", { style: "font-weight:700" }, evL(d.ko, d.en),
-        left === null ? null : h("span", { style: "margin-left:6px;color:" + (left ? "var(--good,#1a7f37)" : "var(--bad)") }, left ? evL(` · ${left}자리 남음`, ` · ${left} left`) : evL(` · 마감 ${work.length}/${d.max}`, ` · full ${work.length}/${d.max}`))), d.note ? h("small", { class: "muted" }, evL(d.note.ko, d.note.en)) : null,
+        left === null ? null : h("span", { style: "margin-left:6px;color:" + (left ? "var(--good,#1a7f37)" : "var(--bad)") }, (split ? evL(" · 홀·라이더", " · hall / riders") : "") + (left ? evL(` · ${left}자리 남음`, ` · ${left} left`) : evL(` · 마감 ${nOther}/${d.max}`, ` · full ${nOther}/${d.max}`)))), ...kitLines, d.note ? h("small", { class: "muted" }, evL(d.note.ko, d.note.en)) : null,
       line(evL("근무 원함", "Work"), work, "var(--good,#1a7f37)"), line(evL("휴무 원함", "Off"), off), line(evL("미응답", "No answer"), none, "var(--bad)")));
   }
   return card;
@@ -721,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-16-kitchen31", popup: false, emp_nos: ["00001", "00002", "00003", "00004", "00005"],
+    ko: ["🎆 12/31 주방 근무를 다시 골라 주세요 (홈 탭).", "오전 8시–오후 3시: 가게 지키기·청소·재료 준비 (장사 안 함) · 1명 · ₱3,000", "오후 3시–새벽 3시: 최대 2명 · ₱5,000 (기본급 + 인센티브)", "오후 5시–새벽 5시: 최대 2명 · ₱5,000 (기본급 + 인센티브)"],
+    en: ["🎆 Kitchen: please choose your December 31 shift again (Home tab).", "8:00 AM – 3:00 PM: watch the store, cleaning, food prep (not open for business) · 1 person · ₱3,000", "3:00 PM – 3:00 AM: max 2 people · ₱5,000 (basic pay + incentive)", "5:00 PM – 5:00 AM: max 2 people · ₱5,000 (basic pay + incentive)"] },
   { id: "2026-12-15-share",
     ko: ["📤 급여명세서를 사진으로 공유하면 이제 서명까지만 나와요 (아래 버튼은 안 찍혀요)."],
     en: ["📤 When you share your payslip as a picture, it now ends at the signatures (the buttons are no longer in the picture)."] },
@@ -1653,7 +1706,8 @@ function renderStaffHome() {
   foldCards(main, tab);
   if (!EMP.newShown) { EMP.newShown = true;   // 📢 notice first, then what's new
     const eq = async () => { if (await equipReminder()) EMP.afterEquip = () => whatsNewSheet(false); else whatsNewSheet(false); };
-    const rest = async () => { if (await warnReminder()) EMP.afterWarn = () => { renderStaffHome(); eq(); }; else eq(); };
+    const kitEv = () => kitchenEventPopup(eq);   // 👨‍🍳 12/31 shift (owner 12/16)
+    const rest = async () => { if (await warnReminder()) EMP.afterWarn = () => { renderStaffHome(); kitEv(); }; else kitEv(); };
     const notices = () => checkNotices().then(shown => { if (shown) EMP.afterNotice = rest; else rest(); });
     const begin = () => { if (!noPay && !EMP.preview && finals.some(p => !p.ack_at)) finalPopup(finals.filter(p => !p.ack_at), openSlip, notices); else notices(); };
     exchangeReminder(begin).then(shown => { if (!shown) begin(); });   // 💱 잔돈 교환 질문이 먼저

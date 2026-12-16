@@ -227,7 +227,7 @@ export async function punch(no, pin, kind, reason = null, loc = null) { return m
 // ---------- 연말 특근 신청 (12/31 · 1/1, 근무 원함 / 휴무 원함 → 스케줄 자동 반영) ----------
 export async function empEventGet(no, pin, event) { return must(await sb.rpc("pr_emp_event_get", { p_no: String(no).trim(), p_pin: String(pin), p_event: event })); }
 export async function empEventSet(no, pin, event, day, choice) { return must(await sb.rpc("pr_emp_event_set", { p_no: String(no).trim(), p_pin: String(pin), p_event: event, p_day: day, p_choice: choice })); }
-export async function listEventResp(event) { return must(await sb.from("pr_event_resp").select("day, choice, updated_at, employee_id").eq("event", event)); }
+export async function listEventResp(event) { return must(await sb.from("pr_event_resp").select("day, choice, slot, updated_at, employee_id").eq("event", event)); }
 export async function empJobs(no, pin) { return must(await sb.rpc("pr_emp_jobs", { p_no: String(no).trim(), p_pin: String(pin) })); }   // rider: deliveries / errands from the order app (pr_letters_auto.sql)
 export async function mentionAck(no, pin, id, ok) { return must(await sb.rpc("pr_mention_ack", { p_no: String(no).trim(), p_pin: String(pin), p_punch: id, p_ok: ok })); }
 export async function registerStoreIp() { return must(await sb.rpc("pr_store_ip_register")); }
