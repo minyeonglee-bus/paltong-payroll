@@ -771,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-17-timecard",
+    ko: ["🕗 타임카드는 실제 시간에 맞춰 찍으세요. 예: 8시 출근이면 실제 시간(휴대폰 시계) 8시까지 찍기.", "타임카드 기계 시계가 실제보다 5~6분 느려요. 이 차이는 이미 반영해서 확인하니, 기계 시계가 아니라 실제 시간을 보세요."],
+    en: ["🕗 Punch your time card by the REAL time. Example: for an 8:00 shift, punch by 8:00 real time (your phone clock).", "The time card machine is 5–6 minutes slow. We already count this difference when we check, so follow the real time, not the machine's clock."] },
   { id: "2026-12-16-kitchen31", popup: false, emp_nos: ["00001", "00002", "00003", "00004", "00005"],
     ko: ["🎆 12/31 주방 근무를 다시 골라 주세요 (홈 탭).", "오전 8시–오후 3시: 가게 지키기·청소·재료 준비 (장사 안 함) · 1명 · ₱3,000", "오후 3시–새벽 3시: 최대 2명 · ₱5,000 (기본급 + 인센티브)", "오후 5시–새벽 5시: 최대 2명 · ₱5,000 (기본급 + 인센티브)"],
     en: ["🎆 Kitchen: please choose your December 31 shift again (Home tab).", "8:00 AM – 3:00 PM: watch the store, cleaning, food prep (not open for business) · 1 person · ₱3,000", "3:00 PM – 3:00 AM: max 2 people · ₱5,000 (basic pay + incentive)", "5:00 PM – 5:00 AM: max 2 people · ₱5,000 (basic pay + incentive)"] },
