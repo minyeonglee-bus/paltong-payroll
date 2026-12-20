@@ -204,7 +204,7 @@ export function periodOf(y, m, half) {
   const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
   // previous month's 30th + 31st (31-day months) · from Nov 30, 2026 the 30th of a 30-day month too (owner 2026-11-30: 16–30 pay closes with the 29th)
   const p30 = `${py}-${pad2(pm)}-30`;
-  const carry = lastDay(py, pm) === 31 ? [p30, `${py}-${pad2(pm)}-31`] : lastDay(py, pm) === 30 && p30 >= "2026-11-30" ? [p30] : [];
+  const carry = (lastDay(py, pm) === 31 ? [p30, `${py}-${pad2(pm)}-31`] : lastDay(py, pm) === 30 && p30 >= "2026-11-30" ? [p30] : []).filter(d => carriesOver(d));   // Dec 30, 2026 stays in Dec 16–30
   return { start: `${y}-${pad2(m)}-01`, end: `${y}-${pad2(m)}-15`, half: 1, carry };
 }
 /** shift that crosses midnight (18-4, 20-6, 22-8 …) */
@@ -218,6 +218,7 @@ export function payDayOf(start, end) {
  *  anything on the 30th or 31st of a 31-day month, and the 30th of any month from Nov 30, 2026 (the 16–30 pay ends with the 29th's night shift) */
 export function carriesOver(date, shift) {
   const [y, m, d] = date.split("-").map(Number);
+  if (date === "2026-12-30") return false;   // owner 2026-12-20: Dec 16–30 payroll finalized early by schedule, the 30th included (only the 31st goes to Jan 1–15)
   return d === 31 || (d === 30 && (lastDay(y, m) === 31 || date >= "2026-11-30")) || (d === 15 && date >= "2026-12-15");
 }
 /** the roster days that count in this payroll: own days minus the ones carried out, plus carried-in rows (carry: true) */

@@ -1089,6 +1089,19 @@ function whatsNewSheet(all) {
    (Documents tab / owner Requests tab). Disagree → "contact the manager", closes for now and shows again the next
    time the app is opened (or comes back after 30 min). A new notice = a new entry with a new id at the top. ---- */
 const NOTICES = [
+  // owner 2026-12-20 22:33: Dec 16–30 payroll finalized early from the confirmed schedule (Dec 30 included) · notice board only (no agreement).
+  // Schedule changes / extra work after that → added or deducted in the next payroll (Jan 1–15). Advances up to Dec 30 still come off the Dec 30 payroll (pr_late_adv.sql).
+  { id: "2026-12-20-payfinal", noAgree: true, title: { en: "December 16–30 Payroll — Finalized by Schedule", ko: "12/16–30 급여 확정 안내" },
+    en: [
+      "Your December 16–30 payroll is finalized now, based on the confirmed schedule up to December 30.",
+      "Work on December 30 is included in this payroll. (December 31 is paid in the January 1–15 payroll.)",
+      "If your schedule changes or you work extra, the difference (added or deducted) will be applied retroactively in your next payroll (January 1–15).",
+      "Cash advances taken up to December 30 are still deducted from this December 30 payroll."],
+    ko: [
+      "12/16–30 급여는 12월 30일까지 확정된 스케줄 기준으로 지금 확정됩니다.",
+      "12월 30일 근무까지 이번 급여에 들어가요. (12월 31일 근무는 1월 1–15 급여)",
+      "스케줄 변경이나 엑스트라 근무가 있으면, 추가·공제는 다음 급여(1월 1–15)에 소급해서 반영할 예정이에요.",
+      "12월 30일까지 받은 가불은 이번 12/30 급여에서 그대로 공제돼요."] },
   // owner 2026-11-26 05:22: Erika (resigned 10/28) — 13th month ready, pick up 11/27 · then a quitclaim "nothing more to receive".
   // ₱12,503.01 = 2026 basic ₱150,036.13 ÷ 12 (resigned → ÷12, 11/17). pr_13_ack.pay_date = 11/27 → "Did you receive it?" card from 11/27.
   { id: "2026-11-26-erika13", emp_nos: ["00013"], title: { en: "Your 13th Month Pay Is Ready — Pick It Up on November 27", ko: "13th month 준비 완료 — 11월 27일에 받으러 오세요" },
@@ -3481,7 +3494,11 @@ async function loadPay(P) {
     try { P.mpv = new Set((await db.reqMpvDays(P.carry[0] || P.start, P.end, P.employee_id)).map(k => k.split("|").pop())); } catch { P.mpv = new Set(); }
     if (P.status !== "paid" && !P.shared_at) for (const d of P.days) { if (d.type === "sil" && P.mpv.has(d.date)) d.mpv = true; else delete d.mpv; }
     const led = await db.listLedger({ employeeId: P.employee_id });
-    const inPeriod = l => periodForDate(l.biz_date).start === P.start;
+    // owner 2026-12-20: Dec 16–30 was finalized early (by schedule) → bonuses / deductions recorded after that for Dec 16–30 are taken in Jan 1–15
+    // (advances are added to the finalized Dec payroll itself by the pr_late_adv trigger, so they arrive here already attached)
+    let early = null;
+    if (P.start === EARLY_FIN.next) { try { const r = await db.getPayroll(P.employee_id, EARLY_FIN.start); if (r && (r.status === "paid" || r.shared_at)) early = EARLY_FIN; } catch { } }
+    const inPeriod = l => periodForDate(l.biz_date).start === P.start || (!!early && periodForDate(l.biz_date).start === early.start);
     P.ledger = led.filter(l => (P.id && l.payroll_id === P.id) || (!l.payroll_id && inPeriod(l)));
     if (emp.position !== "waiter") P.ledger = P.ledger.filter(l => l.kind !== "shortage" || l.self_req_at);   // 교대 확인: 본인이 고른 급여 차감은 직책 상관없이
 
@@ -4081,14 +4098,16 @@ function endedPeriods(now = today()) {
   return [prev, cur].map(per => ({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() })).filter(per => per.lastPaid && now > per.lastPaid);
 }
 // → { done: "Name ₱net" } | { held: "reason" } | {} (nothing to do)
-async function finalizeOne(emp, per, now = today()) {
+// owner 2026-12-20: Dec 16–30 payroll finalized before the period ends, from the confirmed schedule (days not worked yet are paid as scheduled)
+const EARLY_FIN = { start: "2026-12-16", end: "2026-12-30", next: "2027-01-01" };
+async function finalizeOne(emp, per, now = today(), early = false) {
   if (schemeOf(emp) === "paper") return { held: evL("종이 방식 — 급여 화면에서 직접 확정", "paper method — finalize on the pay screen") };
   const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
   await loadPay(P);
   if (P.status === "paid" || P.shared_at) return {};
   const pd = paidDays(P.days);
   if (!pd.some(d => DAY_TYPES[d.type]?.worked || d.type === "sil")) return {};
-  const miss = pd.filter(d => DAY_TYPES[d.type]?.worked && !d.card && !d.prevPaid && !d.sepPay).map(d => d.date.slice(5));
+  const miss = pd.filter(d => DAY_TYPES[d.type]?.worked && !d.card && !d.prevPaid && !d.sepPay && !(early && d.date >= now)).map(d => d.date.slice(5));   // early: today and later = by schedule
   const absWait = pd.filter(d => d.abs === "pending" || d.absHold).map(d => d.date.slice(5));
   const pend = (await db.listPunches(emp.id, P.carry[0] || P.start, P.end)).filter(q => q.status === "pending").length;
   const why = [miss.length && evL(`출퇴근 빠짐 ${miss.join(", ")}`, `missing clock-in/out ${miss.join(", ")}`), absWait.length && evL(`결석 확인 대기 ${absWait.join(", ")}`, `absence waiting ${absWait.join(", ")}`), pend && evL(`출퇴근 사유 승인 대기 ${pend}건`, `${pend} clock reason(s) waiting`)].filter(Boolean);
@@ -4129,6 +4148,25 @@ async function autoFinalize(force) {
     done.length ? h("div", {}, h("b", {}, evL(`확정 · 직원 공개 ${done.length}명`, `Finalized & shared: ${done.length}`)), h("p", { class: "muted", style: "margin:4px 0 10px" }, done.join(" · "))) : null,
     held.length ? h("div", {}, h("b", {}, evL("보류 (확인 필요)", "On hold (check)")), ...held.map(x => h("div", { class: "muted", style: "font-size:13px" }, "• " + x))) : null,
     h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "sp" }), h("button", { class: "btn primary", onclick: () => { close(); render(); } }, t("close")))]);
+}
+/* ---- owner 2026-12-20: 📌 finalize the Dec 16–30 payroll early, from the confirmed schedule (to Dec 30) → shared with staff.
+   Past days still need complete clock-ins (else held, as in auto-finalize); today and later are paid as scheduled. */
+function earlyFinalize(per) {
+  confirmSheet(evL(`${periodLabel(per.start, per.end)} 급여를 지금 스케줄 기준으로 일괄 확정하고 직원에게 공개할까요?\n오늘부터 ${per.end.slice(5)}까지는 스케줄대로 계산돼요.`,
+    `Finalize ${periodLabel(per.start, per.end)} for everyone now, by schedule, and show it to staff?\nFrom today to ${per.end.slice(5)} is paid as scheduled.`), async () => {
+    const done = [], held = [], now = today();
+    const close0 = sheet([h("p", { class: "muted" }, h("span", { class: "spin" }), " " + evL("확정 중…", "Finalizing…"))], { lock: true });
+    for (const emp of S.employees.filter(e => onPayroll(e, per.start) && e.name !== "test")) {
+      try { const r = await finalizeOne(emp, per, now, true);
+        if (r.done) done.push(r.done); else if (r.held) held.push(`${emp.name}: ${r.held}`);
+      } catch (e) { held.push(`${emp.name}: ${errMsg(e)}`); }
+    }
+    close0(); if (S.pay) S.pay.loaded = false;
+    const close = sheet([h("h3", {}, "📌 " + evL("스케줄 기준 일괄 확정", "Finalized by schedule")),
+      h("div", {}, h("b", {}, evL(`확정 · 직원 공개 ${done.length}명`, `Finalized & shared: ${done.length}`)), h("p", { class: "muted", style: "margin:4px 0 10px" }, done.join(" · ") || "—")),
+      held.length ? h("div", {}, h("b", {}, evL("보류 — 급여 화면에서 확인 후 직접 확정", "On hold — check and finalize on the pay screen")), ...held.map(x => h("div", { class: "muted", style: "font-size:13px" }, "• " + x))) : null,
+      h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "sp" }), h("button", { class: "btn primary", onclick: () => { close(); render(); } }, t("close")))]);
+  }, { ask: true });
 }
 /* ---- owner: 🗂 타임카드 — photo per employee for a period → Claude checks → finalized automatically ---- */
 const TC_STATUS = s => s === "ok" ? ["paid", evL("✅ Claude 확인 — 일치", "✅ Checked by Claude — matches")] : s === "mismatch" ? ["late", evL("⚠️ 다른 날 있음", "⚠️ Differences")] : ["draft", evL("🤖 Claude 확인 대기", "🤖 Waiting for Claude")];
@@ -4214,7 +4252,8 @@ async function renderDue() {
   due.sort((a, b) => ORDER.indexOf(a.emp.position) - ORDER.indexOf(b.emp.position) || String(a.emp.name).localeCompare(String(b.emp.name)));
   main.append(h("div", { class: "card" }, h("div", { class: "row" }, h("h3", {}, t("due_list")), h("span", { class: "sp" }),
       h("button", { class: "btn sm primary", type: "button", id: "tc-btn", onclick: () => timecardSheet({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() }) }, "🗂 " + evL("타임카드", "Time cards")),
-      due.length > 0 && h("button", { class: "btn sm", type: "button", onclick: () => batchPrint(rows, per.start, per.end) }, "🖨 " + t("printBatch"))),
+      due.length > 0 && h("button", { class: "btn sm", type: "button", onclick: () => batchPrint(rows, per.start, per.end) }, "🖨 " + t("printBatch")),
+      S.user?.role === "owner" && per.start === EARLY_FIN.start && due.some(x => !x.P.shared_at) && h("button", { class: "btn sm primary", type: "button", id: "early-fin", onclick: () => earlyFinalize(per) }, "📌 " + evL("스케줄 기준 일괄 확정", "Finalize all by schedule"))),
     h("div", { class: "tbl" }, h("table", {}, h("tr", {}, h("th", {}, t("employee")), h("th", { class: "r" }, t("due_days")), h("th", { class: "r" }, t("due_net"))),
       due.map(x => h("tr", { style: "cursor:pointer", onclick: () => open(x) },
         h("td", {}, h("b", {}, x.emp.name), " ", h("span", { class: "pill " + (x.P.id ? "draft" : "paid") }, x.P.id ? t("due_saved") : t("due_auto")), x.P.shared_at ? h("span", { class: "pill " + (x.P.ack_at ? "paid" : "draft"), style: "margin-left:4px" }, x.P.ack_at ? t("ackPill") : t("ackWait")) : null,
