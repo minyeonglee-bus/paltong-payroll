@@ -771,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-20-payfinal", popup: false,   // owner 2026-12-20: notice board only (see NOTICES 2026-12-20-payfinal)
+    ko: ["📢 12/16–30 급여는 12월 30일까지 확정된 스케줄 기준으로 확정돼요 (12/30 근무 포함). 스케줄 변경·엑스트라 근무·가불·공제는 지급 전에 이번 급여에 반영되고, 내년 급여로 넘어가지 않아요."],
+    en: ["📢 The December 16–30 payroll is finalized from the confirmed schedule up to December 30 (Dec 30 included). Schedule changes, extra work, advances and deductions are applied to this payroll before it is paid — nothing moves to next year."] },
   { id: "2026-12-17-timecard",
     ko: ["🕗 타임카드는 실제 시간에 맞춰 찍으세요. 예: 8시 출근이면 실제 시간(휴대폰 시계) 8시까지 찍기.", "타임카드 기계 시계가 실제보다 5~6분 느려요. 이 차이는 이미 반영해서 확인하니, 기계 시계가 아니라 실제 시간을 보세요."],
     en: ["🕗 Punch your time card by the REAL time. Example: for an 8:00 shift, punch by 8:00 real time (your phone clock).", "The time card machine is 5–6 minutes slow. We already count this difference when we check, so follow the real time, not the machine's clock."] },
@@ -1090,18 +1093,19 @@ function whatsNewSheet(all) {
    time the app is opened (or comes back after 30 min). A new notice = a new entry with a new id at the top. ---- */
 const NOTICES = [
   // owner 2026-12-20 22:33: Dec 16–30 payroll finalized early from the confirmed schedule (Dec 30 included) · notice board only (no agreement).
-  // Schedule changes / extra work after that → added or deducted in the next payroll (Jan 1–15). Advances up to Dec 30 still come off the Dec 30 payroll (pr_late_adv.sql).
+  // 22:41: nothing from December moves to next year → schedule changes / extra work: owner presses 🔄 (re-finalize with the real clock-ins) before paying;
+  // advances, shortages, other deductions, bonuses up to Dec 30 are added to the finalized payslip (supabase/pr_late_adv.sql).
   { id: "2026-12-20-payfinal", noAgree: true, title: { en: "December 16–30 Payroll — Finalized by Schedule", ko: "12/16–30 급여 확정 안내" },
     en: [
       "Your December 16–30 payroll is finalized now, based on the confirmed schedule up to December 30.",
       "Work on December 30 is included in this payroll. (December 31 is paid in the January 1–15 payroll.)",
-      "If your schedule changes or you work extra, the difference (added or deducted) will be applied retroactively in your next payroll (January 1–15).",
-      "Cash advances taken up to December 30 are still deducted from this December 30 payroll."],
+      "If your schedule changes or you work extra, the difference (added or deducted) is applied to this December 30 payroll before it is paid. December pay and deductions do not move to next year's payroll.",
+      "Cash advances, shortages and other deductions or bonuses dated up to December 30 are also applied to this December 30 payroll."],
     ko: [
       "12/16–30 급여는 12월 30일까지 확정된 스케줄 기준으로 지금 확정됩니다.",
       "12월 30일 근무까지 이번 급여에 들어가요. (12월 31일 근무는 1월 1–15 급여)",
-      "스케줄 변경이나 엑스트라 근무가 있으면, 추가·공제는 다음 급여(1월 1–15)에 소급해서 반영할 예정이에요.",
-      "12월 30일까지 받은 가불은 이번 12/30 급여에서 그대로 공제돼요."] },
+      "스케줄 변경이나 엑스트라 근무가 있으면, 추가·공제는 지급 전에 이번 12/30 급여에 반영돼요. 12월 급여·공제는 내년(1월) 급여로 넘어가지 않아요.",
+      "12월 30일까지의 가불·부족분·기타 공제·보너스도 이번 12/30 급여에 반영돼요."] },
   // owner 2026-11-26 05:22: Erika (resigned 10/28) — 13th month ready, pick up 11/27 · then a quitclaim "nothing more to receive".
   // ₱12,503.01 = 2026 basic ₱150,036.13 ÷ 12 (resigned → ÷12, 11/17). pr_13_ack.pay_date = 11/27 → "Did you receive it?" card from 11/27.
   { id: "2026-11-26-erika13", emp_nos: ["00013"], title: { en: "Your 13th Month Pay Is Ready — Pick It Up on November 27", ko: "13th month 준비 완료 — 11월 27일에 받으러 오세요" },
@@ -3494,11 +3498,8 @@ async function loadPay(P) {
     try { P.mpv = new Set((await db.reqMpvDays(P.carry[0] || P.start, P.end, P.employee_id)).map(k => k.split("|").pop())); } catch { P.mpv = new Set(); }
     if (P.status !== "paid" && !P.shared_at) for (const d of P.days) { if (d.type === "sil" && P.mpv.has(d.date)) d.mpv = true; else delete d.mpv; }
     const led = await db.listLedger({ employeeId: P.employee_id });
-    // owner 2026-12-20: Dec 16–30 was finalized early (by schedule) → bonuses / deductions recorded after that for Dec 16–30 are taken in Jan 1–15
-    // (advances are added to the finalized Dec payroll itself by the pr_late_adv trigger, so they arrive here already attached)
-    let early = null;
-    if (P.start === EARLY_FIN.next) { try { const r = await db.getPayroll(P.employee_id, EARLY_FIN.start); if (r && (r.status === "paid" || r.shared_at)) early = EARLY_FIN; } catch { } }
-    const inPeriod = l => periodForDate(l.biz_date).start === P.start || (!!early && periodForDate(l.biz_date).start === early.start);
+    // rows recorded after a payroll was finalized are added to that payroll itself by the pr_late_adv trigger (owner 2026-12-20: December never spills into the next year)
+    const inPeriod = l => periodForDate(l.biz_date).start === P.start;
     P.ledger = led.filter(l => (P.id && l.payroll_id === P.id) || (!l.payroll_id && inPeriod(l)));
     if (emp.position !== "waiter") P.ledger = P.ledger.filter(l => l.kind !== "shortage" || l.self_req_at);   // 교대 확인: 본인이 고른 급여 차감은 직책 상관없이
 
@@ -4099,7 +4100,7 @@ function endedPeriods(now = today()) {
 }
 // → { done: "Name ₱net" } | { held: "reason" } | {} (nothing to do)
 // owner 2026-12-20: Dec 16–30 payroll finalized before the period ends, from the confirmed schedule (days not worked yet are paid as scheduled)
-const EARLY_FIN = { start: "2026-12-16", end: "2026-12-30", next: "2027-01-01" };
+const EARLY_FIN = { start: "2026-12-16", end: "2026-12-30" };
 async function finalizeOne(emp, per, now = today(), early = false) {
   if (schemeOf(emp) === "paper") return { held: evL("종이 방식 — 급여 화면에서 직접 확정", "paper method — finalize on the pay screen") };
   const P = { ...defaultPay(), employee_id: emp.id, month: per.start.slice(0, 7), half: per.half };
@@ -4151,15 +4152,30 @@ async function autoFinalize(force) {
 }
 /* ---- owner 2026-12-20: 📌 finalize the Dec 16–30 payroll early, from the confirmed schedule (to Dec 30) → shared with staff.
    Past days still need complete clock-ins (else held, as in auto-finalize); today and later are paid as scheduled. */
-function earlyFinalize(per) {
-  confirmSheet(evL(`${periodLabel(per.start, per.end)} 급여를 지금 스케줄 기준으로 일괄 확정하고 직원에게 공개할까요?\n오늘부터 ${per.end.slice(5)}까지는 스케줄대로 계산돼요.`,
+// redo = 🔄 (owner 2026-12-20 22:41 "12월엔 다음해로 안넘어가게"): schedule changes / extra work → recompute the finalized, unpaid payslips
+// from the real clock-ins (days not worked yet still by schedule) before paying. Held → the payslip stays exactly as it was.
+function earlyFinalize(per, redo = false) {
+  confirmSheet(redo ? evL(`확정된 ${periodLabel(per.start, per.end)} 급여를 실제 출퇴근·스케줄 변경을 반영해 다시 계산하고 다시 공개할까요?\n아직 지급 안 한 명세서만 바뀌어요. 직원은 다시 확인해야 해요.`,
+      `Recompute the finalized ${periodLabel(per.start, per.end)} payslips with the real clock-ins and schedule changes, and share them again?\nOnly unpaid payslips change. Staff confirm again.`)
+    : evL(`${periodLabel(per.start, per.end)} 급여를 지금 스케줄 기준으로 일괄 확정하고 직원에게 공개할까요?\n오늘부터 ${per.end.slice(5)}까지는 스케줄대로 계산돼요.`,
     `Finalize ${periodLabel(per.start, per.end)} for everyone now, by schedule, and show it to staff?\nFrom today to ${per.end.slice(5)} is paid as scheduled.`), async () => {
     const done = [], held = [], now = today();
     const close0 = sheet([h("p", { class: "muted" }, h("span", { class: "spin" }), " " + evL("확정 중…", "Finalizing…"))], { lock: true });
     for (const emp of S.employees.filter(e => onPayroll(e, per.start) && e.name !== "test")) {
-      try { const r = await finalizeOne(emp, per, now, true);
-        if (r.done) done.push(r.done); else if (r.held) held.push(`${emp.name}: ${r.held}`);
-      } catch (e) { held.push(`${emp.name}: ${errMsg(e)}`); }
+      let prev = null;
+      try {
+        if (redo) {
+          prev = await db.getPayroll(emp.id, per.start);
+          if (!prev || prev.status === "paid" || !prev.shared_at) continue;
+          await db.savePayroll({ id: prev.id, shared_at: null });   // unlock → loadPay reads the clock-ins again (the saved result stays until re-saved)
+        }
+        const r = await finalizeOne(emp, per, now, true);
+        if (r.done) { done.push(r.done); if (redo) await db.savePayroll({ id: prev.id, ack_at: null }); }
+        else { if (prev) await db.savePayroll({ id: prev.id, shared_at: prev.shared_at }); if (r.held) held.push(`${emp.name}: ${r.held}` + (redo ? evL(" (이전 명세서 그대로)", " (payslip unchanged)") : "")); }
+      } catch (e) {
+        if (prev) { try { await db.savePayroll({ id: prev.id, shared_at: prev.shared_at }); } catch { } }
+        held.push(`${emp.name}: ${errMsg(e)}`);
+      }
     }
     close0(); if (S.pay) S.pay.loaded = false;
     const close = sheet([h("h3", {}, "📌 " + evL("스케줄 기준 일괄 확정", "Finalized by schedule")),
@@ -4253,7 +4269,8 @@ async function renderDue() {
   main.append(h("div", { class: "card" }, h("div", { class: "row" }, h("h3", {}, t("due_list")), h("span", { class: "sp" }),
       h("button", { class: "btn sm primary", type: "button", id: "tc-btn", onclick: () => timecardSheet({ ...per, lastPaid: datesBetween(per.start, per.end).filter(d => !carriesOver(d)).pop() }) }, "🗂 " + evL("타임카드", "Time cards")),
       due.length > 0 && h("button", { class: "btn sm", type: "button", onclick: () => batchPrint(rows, per.start, per.end) }, "🖨 " + t("printBatch")),
-      S.user?.role === "owner" && per.start === EARLY_FIN.start && due.some(x => !x.P.shared_at) && h("button", { class: "btn sm primary", type: "button", id: "early-fin", onclick: () => earlyFinalize(per) }, "📌 " + evL("스케줄 기준 일괄 확정", "Finalize all by schedule"))),
+      S.user?.role === "owner" && per.start === EARLY_FIN.start && due.some(x => !x.P.shared_at) && h("button", { class: "btn sm primary", type: "button", id: "early-fin", onclick: () => earlyFinalize(per) }, "📌 " + evL("스케줄 기준 일괄 확정", "Finalize all by schedule")),
+      S.user?.role === "owner" && per.start === EARLY_FIN.start && due.some(x => x.P.shared_at) && h("button", { class: "btn sm", type: "button", id: "early-refin", onclick: () => earlyFinalize(per, true) }, "🔄 " + evL("실제 출퇴근 반영해 다시 확정", "Re-finalize with real clock-ins"))),
     h("div", { class: "tbl" }, h("table", {}, h("tr", {}, h("th", {}, t("employee")), h("th", { class: "r" }, t("due_days")), h("th", { class: "r" }, t("due_net"))),
       due.map(x => h("tr", { style: "cursor:pointer", onclick: () => open(x) },
         h("td", {}, h("b", {}, x.emp.name), " ", h("span", { class: "pill " + (x.P.id ? "draft" : "paid") }, x.P.id ? t("due_saved") : t("due_auto")), x.P.shared_at ? h("span", { class: "pill " + (x.P.ack_at ? "paid" : "draft"), style: "margin-left:4px" }, x.P.ack_at ? t("ackPill") : t("ackWait")) : null,
