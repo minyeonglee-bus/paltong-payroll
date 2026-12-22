@@ -2188,17 +2188,20 @@ async function due13Card() {
     const decide = ok => confirmSheet(ok ? tf("e13_okQ", { n: e.name, d: fmtLvDay(a.early_date) }) : tf("e13_noQ", { n: e.name }), async () => {
       try { const r = await db.early13Decide(e.id, year, ok); if (!r.ok) throw new Error(r.err === "taken" ? t("d13_taken") : r.err); toast(t("saved")); render(); } catch (er) { toast(errMsg(er)); } });
     const myParts = parts.filter(x => x.employee_id === e.id), partSum = myParts.reduce((a, x) => a + +x.amount, 0);
+    // owner 2026-12-22: part already paid → the row and the total show exactly what is still to be paid
+    const left = Math.max(0, Math.round((P.amount - partSum) * 100) / 100); tot -= P.amount - left;
+    const earlyDone = !!a?.early_decided_at && myParts.some(x => x.created_at > a.early_decided_at);   // the approved early part was already paid → no second pay button
     const extra = h("div", { style: "font-size:12px;margin-top:4px" },
-      partSum ? h("div", { style: "font-weight:700" }, "💸 " + evL(`일부 먼저 지급 ₱${money(partSum)} → 남은 ₱${money(Math.max(0, P.amount - partSum))}`, `Paid earlier ₱${money(partSum)} → left ₱${money(Math.max(0, P.amount - partSum))}`)) : null,
+      partSum ? h("div", { style: "font-weight:700" }, "💸 " + evL(`일부 먼저 지급 ₱${money(partSum)} → 남은 ₱${money(left)}`, `Paid earlier ₱${money(partSum)} → left ₱${money(left)}`)) : null,
       a?.moved_from && !a.pay_date ? h("div", { class: "muted" }, "↪ " + tf("e13_moved", { d: fmtLvDay(a.moved_from) })) : null,
       a?.early_at ? h("div", { style: "margin-top:4px;padding:6px;border-radius:8px;background:" + (a.early_ok == null ? "#fff4d6" : "transparent") },
         h("b", {}, "🙏 " + tf("e13_req", { d: fmtLvDay(a.early_date) }) + " · " + (a.early_amount != null ? "₱" + money(a.early_amount) : evL("전액", "full"))), " “" + (a.early_reason || "") + "” ",
-        a.early_ok === true && a.early_amount != null ? h("button", { class: "btn sm", type: "button", style: "margin-left:4px", onclick: () => part13(e, year, P.amount, partSum, +a.early_amount) }, "＋ " + evL(`일부 지급 ₱${money(a.early_amount)}`, `Pay part ₱${money(a.early_amount)}`)) : null,
+        a.early_ok === true && a.early_amount != null && !earlyDone ? h("button", { class: "btn sm", type: "button", style: "margin-left:4px", onclick: () => part13(e, year, P.amount, partSum, +a.early_amount) }, "＋ " + evL(`일부 지급 ₱${money(a.early_amount)}`, `Pay part ₱${money(a.early_amount)}`)) : null,
         a.early_ok === true ? h("span", { class: "pill paid" }, "✅ " + evL("승인", "approved")) : a.early_ok === false ? h("span", { class: "pill late" }, "❌ " + evL("거절", "declined")) : null,
         a.early_ok !== true ? h("button", { class: "btn sm primary", type: "button", style: "margin-left:4px", onclick: () => decide(true) }, "✅ " + evL("승인", "Approve")) : null,
         a.early_ok == null ? h("button", { class: "btn sm", type: "button", style: "margin-left:4px", onclick: () => decide(false) }, evL("거절", "Decline")) : null) : null);
     tb.append(h("tr", {}, h("td", {}, h("a", { href: "#", onclick: ev => { ev.preventDefault(); slip13(e, year, P); } }, e.name), extra),
-      h("td", { class: "r" }, money(P.toDate)), h("td", { class: "r" }, h("b", {}, money(P.amount))),
+      h("td", { class: "r" }, money(P.toDate)), h("td", { class: "r" }, h("b", {}, money(left)), partSum ? h("div", { class: "muted", style: "font-size:12px" }, `${money(P.amount)} − ${money(partSum)}`) : null),
       // owner 2026-11-13: request day + the exact day they want it (or the day it was paid), always shown
       h("td", {}, a?.requested_at ? h("span", {}, h("span", { class: "pill paid" }, "💰 " + t("r13_admReq") + " " + fmtLvDay(new Date(a.requested_at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }))),
           pd ? h("span", { class: "pill paid", style: "margin-left:4px" }, "✅ " + evL("지급", "paid") + " " + fmtLvDay(pd.paid_on))
