@@ -771,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-22-part13", emp_nos: ["00006", "00012"],   // partly paid 13th month: Genifer, June (owner 12/22)
+    ko: ["🎁 13th month를 일부 먼저 받으셨으면, 이제 앱에 정확한 남은 금액이 나와요.", "올해 급여로 다시 계산한 금액에서 먼저 받은 돈을 뺀 금액이에요. 그래서 11월에 확인한 금액과 조금 다를 수 있어요."],
+    en: ["🎁 You already received part of your 13th month pay. The app now shows the exact amount still to be paid.", "It is calculated again from your payrolls this year, minus the part you received. So it can be a little different from the amount you confirmed in November."] },
   { id: "2026-12-22-leave2027",
     ko: ["📢 2027년 1월 1일에 휴가가 새로 시작돼요.",
       "🌴 SIL (유급휴가): 입사 1년이 넘은 직원만 5일. 12월 31일까지 못 쓴 날은 일당으로 받아요.",
@@ -1679,7 +1682,7 @@ function renderStaffHome() {
   if (!noPay && ack13?.date_ask_at && !ack13.requested_at && !(v.thirteenth || []).some(x => x.year === year)) todo.push({ tab: "pay", txt: evL("13월급 확인하고 요청하기", "Check and request your 13th month pay") });
   // owner 2026-12-07: part of the 13th month already paid → ask the staff to request the rest (pick a date or ask early)
   if (!noPay && ack13?.requested_at && !(v.thirteenth || []).some(x => x.year === year)) {
-    const left13 = Math.max(0, (+ack13.amount || 0) - parts13Of(v, year).reduce((s, p) => s + +p.amount, 0));
+    const left13 = rest13Of(v, year);
     if (parts13Of(v, year).length && left13 > 0 && !ack13.early_at && !(ack13.pay_date && ack13.pay_date >= today()))
       todo.push({ tab: "pay", txt: evL(`13월급 남은 금액 약 ₱${money(left13)} 신청하기 (받을 날 고르기 · 일찍 받기 요청)`, `Request the rest of your 13th month pay, about ₱${money(left13)} (pick a date or ask to get it early)`) });
   }
@@ -1819,7 +1822,7 @@ function my13DateCard(v) {
   // owner 2026-11-18 night (supabase/pr_13_after_mid_dec.sql): dates before Dec 19 moved — choose again from Dec 19, or ask early with a reason
   const parts = parts13Of(v, year), partSum = parts.reduce((s, p) => s + +p.amount, 0);
   if (partSum) card.append(h("div", { id: "d13-parts", style: "margin-top:10px;padding:10px;border-radius:10px;background:#eef7ee;font-weight:700" },
-    "💸 " + partsTxt(parts), h("br"), h("small", { style: "font-weight:400" }, evL(`남은 금액 약 ₱${money(Math.max(0, (+ack.amount || 0) - partSum))}는 아래에서 고른 날짜에 받아요 (안 고르면 12/24).`, `The rest, about ₱${money(Math.max(0, (+ack.amount || 0) - partSum))}, comes on the date you choose below (Dec 24 if you don't choose).`))));
+    "💸 " + partsTxt(parts), h("br"), h("small", { style: "font-weight:400" }, evL(`남은 금액 약 ₱${money(rest13Of(v, year))}는 아래에서 고른 날짜에 받아요 (안 고르면 12/24).`, `The rest, about ₱${money(rest13Of(v, year))}, comes on the date you choose below (Dec 24 if you don't choose).`))));
   else if (ack.moved_from && !ack.pay_date) card.append(h("div", { id: "d13-moved", style: "margin-top:10px;padding:10px;border-radius:10px;background:#fdecea;color:var(--accent);font-weight:700" },
     tf("d13_moved", { d: fmtLvDay(ack.moved_from) })));
   const early = h("div", { id: "d13-early", style: "margin-top:12px;padding-top:10px;border-top:1px solid var(--line)" });
@@ -1941,6 +1944,9 @@ function myRecvPrefCard(v, emp) {
   if (!cur) el.dataset.nofold = "1";   // not picked yet → stays open
   return el;
 }
+// owner 2026-12-22: partly paid → the rest is always today's calculated amount (same as the 13th card and the admin due list), not the amount confirmed in November
+const now13Of = (v, year) => proj13((v.payrolls || []).filter(p => (p.status === "paid" || p.shared) && p.result).map(p => ({ start: p.period_start, end: p.period_end, basic: +p.result.basicFor13th || 0 })), year, v.employee || {}).amount;
+const rest13Of = (v, year) => Math.max(0, Math.round((now13Of(v, year) - parts13Of(v, year).reduce((s, p) => s + +p.amount, 0)) * 100) / 100);
 const parts13Of = (v, year) => (v.parts13 || []).filter(p => p.year === year);
 const partsTxt = parts => evL("먼저 받음 ", "Received first ") + parts.map(p => `${fmtLvDay(p.paid_on)} ₱${money(p.amount)} ${viaLabel(slipVia(p.paid_via || ""))}`).join(", ");
 function myRecvCard(v) {
@@ -1968,7 +1974,7 @@ function myRecvCard(v) {
   }
   if (ask13) {
     const a13 = ack || {};
-    const amt = x13?.amount ?? a13.amount ?? proj13((v.payrolls || []).filter(p => (p.status === "paid" || p.shared) && p.result).map(p => ({ start: p.period_start, end: p.period_end, basic: +p.result.basicFor13th || 0 })), year, EMP.data?.employee || {}).amount;
+    const amt = x13?.amount ?? (parts13Of(v, year).length ? null : a13.amount) ?? now13Of(v, year);
     const vSel = sel([["CASH", "Cash"], ["GCASH", "GCash"], ["MAYA", "Maya"]], x13?.paid_via && x13.paid_via !== "SAVINGBOX" ? x13.paid_via : recvPref(v.employee, "th13")?.via || "CASH", { id: "recv-13-via" });
     // owner 11/21 (June got ₱9,000 first): parts paid earlier are shown, card asks only for the rest
     const parts = x13 ? [] : parts13Of(v, year), partSum = parts.reduce((s, p) => s + +p.amount, 0);
@@ -2149,22 +2155,25 @@ async function recvCard() {
   const fmtAt = a => new Date(a).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const year = new Date().getFullYear();
   let rows = null;
+  const P13 = e => proj13(rows.filter(r => r.employee_id === e.id && (r.status === "paid" || r.shared_at) && r.result).map(r => ({ start: r.period_start, end: r.period_end, basic: +r.result.basicFor13th || 0 })), year, e);
+  // partly paid 13th month: the rest = today's calculated amount − parts (owner 12/22)
+  if (wait.some(x => !x.period_start && +x.part)) rows = await db.listPayrollsYear(year).catch(() => null);
   for (const x of wait) {
-    const is13 = !x.period_start;
+    const is13 = !x.period_start, e13 = is13 && +x.part && rows ? S.employees.find(q => q.id === x.employee_id) : null;
+    const amt13 = e13 ? P13(e13).amount : +x.amount;
     const via = is13 ? viaLabel(x.recv_via) : (x.parts || []).filter(q => +q.amount > 0).length > 1 ? x.parts.filter(q => +q.amount > 0).map(q => `${viaLabel(q.via)} ₱${money(q.amount)}`).join(" + ") : viaLabel(x.paid_via || x.parts?.[0]?.via || "CASH");
     const ok = async () => { try {
       if (!is13) { await db.recvDecide(x.id, true); toast(evL("지급 완료 · 캐시북 기록됨", "Paid · in the cash book")); return render(); }
       const e = S.employees.find(q => q.id === x.employee_id); if (!e) return;
       rows ||= await db.listPayrollsYear(year);
-      const periods = rows.filter(r => r.employee_id === e.id && (r.status === "paid" || r.shared_at) && r.result).map(r => ({ start: r.period_start, end: r.period_end, basic: +r.result.basicFor13th || 0 }));
-      const P = proj13(periods, year, e);
-      pay13(e, year, P.total, P.amount, P.monthAvg, P.oneYear, { date: new Date(x.recv_at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }), via: x.recv_via, amount: +x.amount });
+      const P = P13(e);
+      pay13(e, year, P.total, P.amount, P.monthAvg, P.oneYear, { date: new Date(x.recv_at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }), via: x.recv_via, amount: +x.part ? P.amount : +x.amount });
     } catch (er) { toast(errMsg(er)); } };
     const back = () => confirmSheet(evL(`${x.name} — 아직 안 줬어요? (직원 화면에 다시 '받으셨나요?'가 떠요)`, `${x.name} — not paid yet? (the card shows again for the staff)`), async () => { try {
       if (is13) await db.recv13Back(x.employee_id, x.year); else await db.recvDecide(x.id, false); render(); } catch (er) { toast(errMsg(er)); } }, { ask: true });
     card.append(h("div", { class: "row", style: "align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)" },
       h("div", {}, h("b", {}, x.name), " · ", is13 ? `13th month ${x.year}` : periodLabel(x.period_start, x.period_end), h("div", { class: "muted" }, `${via} · ${evL("받음", "received")} ${fmtAt(x.recv_at)}`)),
-      h("span", { class: "sp" }), h("b", { class: "money" }, "₱" + money(is13 ? Math.max(0, +x.amount - (+x.part || 0)) : x.net), is13 && +x.part ? h("div", { class: "muted", style: "font-size:12px;font-weight:400" }, evL(`먼저 준 ₱${money(x.part)} 뺀 나머지`, `rest after ₱${money(x.part)} paid earlier`)) : null),
+      h("span", { class: "sp" }), h("b", { class: "money" }, "₱" + money(is13 ? Math.max(0, amt13 - (+x.part || 0)) : x.net), is13 && +x.part ? h("div", { class: "muted", style: "font-size:12px;font-weight:400" }, evL(`먼저 준 ₱${money(x.part)} 뺀 나머지`, `rest after ₱${money(x.part)} paid earlier`)) : null),
       h("button", { class: "btn sm", type: "button", onclick: back }, evL("아직 안 줬어요", "Not paid yet")),
       h("button", { class: "btn sm primary", type: "button", onclick: ok }, "✅ " + evL("승인", "Approve"))));
   }
