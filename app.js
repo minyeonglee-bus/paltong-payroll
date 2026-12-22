@@ -776,11 +776,13 @@ const WHATS_NEW = [
       "🌴 SIL (유급휴가): 입사 1년이 넘은 직원만 5일. 12월 31일까지 못 쓴 날은 일당으로 받아요.",
       "🤒 병가: 전 직원 5일 (무급 · 승인되면 근태 문제 없음). 진단서를 꼭 내야 하고, 진단서에 '00부터 00까지 (ㅇ일)' 문구가 꼭 있어야 해요. 이 문구가 없으면 병가로 인정되지 않아요. 병원에서 꼭 적어 달라고 하세요.",
       "⭐ 개근휴가 (MPV): 전 직원. 한 달 동안 무단결근·지각·조퇴가 없으면 그 달 급여가 확정된 뒤 자동으로 1일이 생겨요.",
+      "🗓 MPV는 모아서 쓸 수 있어요. 생긴 날부터 같은 해 12월 31일까지 아무 때나 쓰면 돼요. 예: 3개를 모아 3일 연속으로 쓰기. 평소처럼 앱에서 신청하고, 휴가 신청 규칙은 그대로예요.",
       "⏰ 12월 31일까지 안 쓴 병가와 개근휴가는 없어져요 (돈으로 안 바꿔요)."],
     en: ["📢 Leave starts fresh on January 1, 2027.",
       "🌴 SIL (paid leave): 5 days, only for staff with 1 year of service or more. Days not used by December 31 are paid at your daily rate.",
       "🤒 Sick leave: 5 days for all staff (unpaid · no attendance problem once approved). A medical certificate is required, and it must say 'from __ to __ (_ days)'. Without these words it is not accepted as sick leave, so please ask the clinic to write them.",
       "⭐ Monthly paid vacation (MPV): all staff. No unexcused absence, late or undertime for the whole month → 1 day is added automatically after that month's payroll is final.",
+      "🗓 You can save up your MPV days and use them any time in the same year, until December 31. Example: save 3 days and take 3 days in a row. Request them in the app as usual; the normal leave request rules still apply.",
       "⏰ Sick leave and MPV not used by December 31 expire (no cash)."] },
   { id: "2026-12-20-payfinal", popup: false,   // owner 2026-12-20: notice board only (see NOTICES 2026-12-20-payfinal)
     ko: ["📢 12/16–30 급여는 12월 30일까지 확정된 스케줄 기준으로 확정돼요 (12/30 근무 포함). 스케줄 변경·엑스트라 근무·가불·공제는 지급 전에 이번 급여에 반영되고, 내년 급여로 넘어가지 않아요."],
