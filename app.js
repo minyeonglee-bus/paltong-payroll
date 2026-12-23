@@ -771,6 +771,17 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-23-midnight", positions: ["waiter"],   // Cash Book day ends at midnight from 1/2 (owner 12/23)
+    ko: ["🌙 1월 2일부터 캐시북 하루가 00시에 끝나요. 근무 시간(8시 교대)은 그대로예요.",
+      "🌙 00시 (야간 근무자): 캐시북 맨 위 '마감 세기'를 눌러 현금을 세고, GCash·Maya 사진을 찍고 저장하세요. 23:30부터 할 수 있고, 바쁘면 조금 늦게 해도 돼요. 새벽 2시까지 저장하지 않으면 새 날짜 지출을 넣을 수 없어요.",
+      "☀️ 08시 (아침 근무자): '마감 확정'을 눌러 다시 세고 사진도 다시 찍으세요. 지출 확인과 세이빙박스는 이때 해요. 낮 12시까지 꼭 끝내세요.",
+      "서랍에는 앱에 나온 금액을 남기세요. 00시 이후에 받은 돈이 있어서 ₱30,000과 다를 수 있어요.",
+      "20시 중간마감은 그대로예요. 주문번호도 00시에 1번부터 다시 시작해요."],
+    en: ["🌙 From January 2, the Cash Book day ends at 12 midnight. Your shift hours (change at 8) stay the same.",
+      "🌙 12 AM (night staff): tap 'Count for … close' at the top of the Cash Book. Count the cash, take the GCash and Maya photos, and save. You can start at 11:30 PM, and a little late is OK if you are busy. If it is not saved by 2 AM, you cannot add expenses for the new day.",
+      "☀️ 8 AM (morning staff): tap 'Confirm … close'. Count again and take the photos again. Check the expenses and do the saving box at this time. Please finish before 12 noon.",
+      "Leave the amount shown in the app in the drawer. It can be different from ₱30,000 because of cash received after midnight.",
+      "The 8 PM mid-close is the same. Order numbers also start again from 1 at midnight."] },
   { id: "2026-12-22-part13", emp_nos: ["00006", "00012"],   // partly paid 13th month: Genifer, June (owner 12/22)
     ko: ["🎁 13th month를 일부 먼저 받으셨으면, 이제 앱에 정확한 남은 금액이 나와요.", "올해 급여로 다시 계산한 금액에서 먼저 받은 돈을 뺀 금액이에요. 그래서 11월에 확인한 금액과 조금 다를 수 있어요."],
     en: ["🎁 You already received part of your 13th month pay. The app now shows the exact amount still to be paid.", "It is calculated again from your payrolls this year, minus the part you received. So it can be a little different from the amount you confirmed in November."] },
