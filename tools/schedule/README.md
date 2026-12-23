@@ -1,5 +1,8 @@
 # Weekly schedule (auto, every Wednesday)
 
+**For now: weekday staffing every day** (owner 2026-12-24) — kitchen 3, riders 3, hall 2, also on Fri/Sat and holidays.
+See `supabase/pr_team_need_weekday.sql` (how to undo) and `WEEKDAY_ONLY` in `solve.py`.
+
 Plans next Sunday–Saturday for kitchen (5), hall (3) and riders (4) and saves it to `pr_plan`
 (hall rows sync to the Cash Book `shifts` table by trigger). Rules are in the docstring of `solve.py`.
 

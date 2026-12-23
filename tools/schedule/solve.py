@@ -84,12 +84,16 @@ def is_work(sh): return bool(sh) and sh not in ("off", "sil")
 def is_day(sh): return is_work(sh) and "-" in sh and hm(sh.split("-")[0]) < 720   # 8-18, 8-20, 10-20
 
 
+WEEKDAY_ONLY = True   # keep in step with pr_team_need (supabase/pr_team_need_weekday.sql)
+
+
 def demand(team, day, hol, overrides):
     k = day.isoformat()
     if k in overrides.get("closed", []): return [], False   # store closed (owner 2026-11-10: 12/31 day, 1/1)
     if k in overrides.get(team, {}): return list(overrides[team][k]), None
-    big = day.weekday() in (4, 5)                       # Fri, Sat
-    eve = (day + dt.timedelta(days=1)).isoformat() in hol
+    # owner 2026-12-24: for now, weekday staffing every day (no Fri/Sat or holiday-eve extra). Undo: WEEKDAY_ONLY = False
+    big = not WEEKDAY_ONLY and day.weekday() in (4, 5)  # Fri, Sat
+    eve = not WEEKDAY_ONLY and (day + dt.timedelta(days=1)).isoformat() in hol
     if team == "kitchen":
         return (["8-18", "10-20", "18-4", "20-6", "22-8"] if big or eve else ["8-18", "18-4", "22-8"]), None
     if team == "riders":

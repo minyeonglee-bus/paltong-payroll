@@ -27,12 +27,8 @@ create or replace function public.pr_team_need(p_team text, p_day date) returns 
 language sql stable security definer set search_path to 'public' as $$
   select case
     when p_day in (date '2026-12-31', date '2027-01-01') then 0          -- store closed (overrides.json "closed")
-    when p_team = 'kitchen' then case when extract(isodow from p_day) in (5, 6)
-         or exists (select 1 from public.pr_holidays h where h.day = p_day + 1) then 5 else 3 end
-    when p_team = 'riders' then case when extract(isodow from p_day) in (5, 6) then 4 else 3 end
-    when p_team = 'hall' then case when extract(isodow from p_day) in (5, 6)
-         or exists (select 1 from public.pr_holidays h where h.day = p_day + 1) then 3 else 2 end
-    else 0 end $$;
+    -- owner 2026-12-24: for now, weekday staffing every day (no Fri/Sat or holiday-eve extra)
+    else case p_team when 'kitchen' then 3 when 'riders' then 3 when 'hall' then 2 else 0 end end $$;
 
 create or replace function public.pr_min_day(p date[]) returns date language sql immutable as $$ select min(x) from unnest(p) x $$;
 
