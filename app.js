@@ -542,7 +542,7 @@ function myDocsTab(v, emp) {
     h("div", { class: "card" }, h("h2", {}, t("docs_letters")),
       list(letters.map(p => item(`${isConf(p) ? t("lt_conf") : t("lt_ex")} · ${fmtDT(p.punched_at)}`, "“" + p.reason + "”", () => docSheet(letterDoc(p, v.signature), letterName(p)))))),
     (() => { const c = h("div", { class: "card", id: "my-abs-docs" }); const fill = rows => { c.innerHTML = ""; c.append(h("h2", {}, "🤒 " + evL("결석 확인서·사유서", "Absence letters")),
-        list(rows.map(a => item(`${absIsConf(a) ? t("lt_conf") : t("lt_ex")} · ${absDayL(a.day)}`, absKindL(a.kind) + " · " + absStL(a), () => docSheet(absDoc(a, me, v.signature), absDocName(a, me)))))); };
+        list(patFold(rows).map(a => item(`${isPat(a) ? evL("출산휴가", "Paternity leave") : absIsConf(a) ? t("lt_conf") : t("lt_ex")} · ${absDaysL(a)}`, absKindL(a.kind) + " · " + absStL(a), () => docSheet(absDoc(a, me, v.signature), absDocName(a, me)))))); };
       if (EMP.abs) fill(EMP.abs); else loadMyAbs().then(fill); return c; })(),
     (() => { const c = h("div", { class: "card", id: "my-warn-docs" }); const fill = rows => { c.innerHTML = ""; if (!rows.length) { c.hidden = true; return; } c.hidden = false;
         c.append(h("h2", {}, "⚠️ " + evL("경고 통지서 · IR", "Warning notices · IR")), list(rows.map(w => item(`${absDayL(String(w.day))} · ${warnCatL(w.cat)}`, warnTagL(w) + " · " + (w.ack_at ? evL("사인함 ", "Signed ") + fmtD(w.ack_at) : evL("사인 전", "Not signed yet")), () => docSheet(warnDoc(w, me, v.signature, rows), warnDocName(w, me)))))); };
@@ -771,6 +771,13 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-27-paternity",   // paternity leave in the app (owner 12/27)
+    ko: ["🍼 남편 출산휴가를 앱에서 신청할 수 있어요: 근태 → 결석 → '출산휴가'.",
+      "결혼한 남자 직원이 아내의 출산(유산 포함) 때 근무일 7일까지 유급으로 쉴 수 있어요 (네 번째 출산까지).",
+      "혼인증명서와 출산 증빙(진단서 또는 출생증명서) 사진을 올려 주세요. 사장님이 승인하면 유급이에요. 서류가 아직 없으면 먼저 신청하고 나중에 올려도 돼요."],
+    en: ["🍼 You can now request paternity leave in the app: Attendance → Absence → 'Paternity leave'.",
+      "Married male staff can take up to 7 paid work days when their wife gives birth or has a miscarriage (first 4 deliveries).",
+      "Add photos of your marriage certificate and proof of delivery (medical certificate or birth certificate). It is paid once the manager approves. If you do not have the documents yet, you can send the request first and add them later."] },
   { id: "2026-12-23-midnight", positions: ["waiter"],   // Cash Book day ends at midnight from 1/2 (owner 12/23)
     ko: ["🌙 1월 2일부터 캐시북 하루가 00시에 끝나요. 근무 시간(8시 교대)은 그대로예요.",
       "🌙 00시 (야간 근무자): 캐시북 맨 위 '마감 세기'를 눌러 현금을 세고, GCash·Maya 사진을 찍고 저장하세요. 23:30부터 할 수 있고, 바쁘면 조금 늦게 해도 돼요. 새벽 2시까지 저장하지 않으면 새 날짜 지출을 넣을 수 없어요.",
@@ -2380,21 +2387,32 @@ async function reviewCard() {
    staff: scheduled day + reason → proof photo (sick / bereavement) = 확인서, owner approves → paid 1 day (not SIL, not unexcused)
           no proof (or personal) = 사유서 → unexcused absence (unpaid, monthly deducted, no MPV). Proof can be added later (7 days).
    payroll: applyAbsences marks the day excused / absent when there is no clock-in that day. */
-const ABS_KIND = { sick: ["🤒", "병가", "Sick"], family: ["🕯", "경조사", "Bereavement / family"], personal: ["🙋", "개인 사유", "Personal reason"] };
+const ABS_KIND = { sick: ["🤒", "병가", "Sick"], family: ["🕯", "경조사", "Bereavement / family"], personal: ["🙋", "개인 사유", "Personal reason"], paternity: ["🍼", "출산휴가", "Paternity leave"] };
 const absKindL = k => (ABS_KIND[k] || ABS_KIND.personal)[0] + " " + evL((ABS_KIND[k] || ABS_KIND.personal)[1], (ABS_KIND[k] || ABS_KIND.personal)[2]);
 const absIsConf = a => a.status === "pending" || a.status === "approved";
 // owner 2026-11-18: sick / bereavement reported without proof → on hold for 7 days (proof can still be added);
 // after the 7th day with no proof it is an unexcused absence automatically
 const absHoldTo = a => addD(String(a.day), 7);
-const absHold = a => a.status === "noted" && a.kind !== "personal" && today() <= absHoldTo(a);
-const absStL = a => absHold(a) ? evL(`⏳ 보류 · ${absDayL(absHoldTo(a))}까지 증빙 없으면 무단결근`, `⏳ On hold · unexcused if no proof by ${absDayL(absHoldTo(a))}`) : a.status === "approved" ? (absPaid(a) ? evL("확인서 승인 · 유급", "Approved · paid") : evL("확인서 승인 · 무급 · 근태 문제 없음", "Approved · unpaid · no attendance problem")) : a.status === "pending" ? evL("확인서 · 사장님 확인 대기", "Confirmation · waiting for the manager")
+const absHold = a => a.status === "noted" && a.kind !== "personal" && a.kind !== "paternity" && today() <= absHoldTo(a);
+// 🍼 paternity leave (owner 2026-12-27 · supabase/pr_paternity.sql): one request = rows with the same grp, the photos are on the first day's row
+const isPat = a => a.kind === "paternity";
+const patFold = rows => { const by = {}; const out = [];
+  for (const a of rows || []) { if (!isPat(a) || !a.grp) { out.push(a); continue; }
+    const g = by[a.grp]; if (g) g.push(a); else { by[a.grp] = [a]; out.push(by[a.grp]); } }
+  return out.map(x => { if (!Array.isArray(x)) return x; const l = x.slice().sort((p, q) => String(p.day) < String(q.day) ? -1 : 1), withP = l.find(p => (p.proof || []).length || p.proof_n) || l[0];
+    return { ...l[0], proof: withP.proof, proof_n: withP.proof_n, days: l.map(p => String(p.day)) }; }); };
+const absDaysL = a => a.days?.length > 1 ? `${absDayL(a.days[0])} ~ ${absDayL(a.days[a.days.length - 1])} · ${evL(`근무일 ${a.days.length}일`, `${a.days.length} work days`)}` : absDayL(String(a.day));
+const patStL = a => a.status === "approved" ? evL("승인 · 유급", "Approved · paid") : a.status === "pending" ? evL("사장님 확인 대기", "Waiting for the manager") : a.status === "rejected" ? evL("반려 · 무급 휴무", "Rejected · unpaid day off") : evL("서류 필요", "Documents needed");
+const absStL = a => isPat(a) ? patStL(a) : absHold(a) ? evL(`⏳ 보류 · ${absDayL(absHoldTo(a))}까지 증빙 없으면 무단결근`, `⏳ On hold · unexcused if no proof by ${absDayL(absHoldTo(a))}`) : a.status === "approved" ? (absPaid(a) ? evL("확인서 승인 · 유급", "Approved · paid") : evL("확인서 승인 · 무급 · 근태 문제 없음", "Approved · unpaid · no attendance problem")) : a.status === "pending" ? evL("확인서 · 사장님 확인 대기", "Confirmation · waiting for the manager")
   : a.status === "rejected" ? evL("반려 · 무단결근", "Rejected · unexcused") : evL("사유서 · 무단결근", "Explanation · unexcused");
-const absPill = a => h("span", { class: "pill " + (a.status === "approved" ? "paid" : a.status === "pending" || absHold(a) ? "draft" : "late") }, absStL(a));
+const absPill = a => h("span", { class: "pill " + (a.status === "approved" ? "paid" : a.status === "pending" || absHold(a) || (isPat(a) && a.status === "noted") ? "draft" : "late") }, absStL(a));
 const absDayL = d => `${+d.slice(5, 7)}/${+d.slice(8)} (${t("dow")[new Date(d + "T00:00:00").getDay()]})`;
 const absErr = e => ({ abs_range: evL("결석은 3일 전 ~ 7일 뒤 날짜만 알릴 수 있어요 (증빙은 7일 안에)", "Only from 3 days ago to 7 days ahead (proof within 7 days)"),
   abs_noshift: evL("그날은 스케줄이 없어요", "No shift scheduled that day"), abs_worked: evL("그날은 이미 출근 기록이 있어요", "You already clocked in that day"),
   abs_decided: evL("이미 처리된 결석이에요. 관리자에게 문의하세요.", "Already decided. Please ask the manager."), abs_locked: evL("그 기간 급여가 이미 확정됐어요. 관리자에게 문의하세요.", "That payroll is already final. Please ask the manager."),
   need_cert: evL("진단서에 적힌 기간(부터~까지)을 넣어 주세요", "Enter the period written on the medical certificate (from – to)"), cert_day: evL("결석한 날이 진단서 기간 안에 없어요", "The day of absence is not inside the period on the certificate"),
+  pat_exists: evL("이미 신청한 출산휴가가 있어요. 서류 사진을 올려 주세요.", "You already have a paternity leave request. Please add the document photos."), pat_range: evL("날짜를 확인해 주세요 (7일 전 ~ 60일 뒤 시작, 최대 14일 기간)", "Please check the dates (start from 7 days ago to 60 days ahead, up to a 14-day period)"),
+  pat_max: evL("출산휴가는 근무일 7일까지예요. 기간을 줄여 주세요.", "Paternity leave is up to 7 work days. Please shorten the period."),
   bad_proof: evL("사진을 다시 올려 주세요 (최대 3장)", "Please attach the photo again (up to 3)"), need_sig: t("adv_needSig") })[e] || pinErr(e, "noData");
 // sick leave from 2027 (owner 2026-12-22): the certificate must say "from 00 to 00 (N days)" — staff type that period, server checks the day is inside
 const certNeed = a => a.kind === "sick" && String(a.day) >= LEAVE2027;
@@ -2432,8 +2450,9 @@ function absPhotoPicker(photos, onChange) {
 async function loadMyAbs() { try { const r = await db.empAbsences(EMP.no, EMP.pin); EMP.abs = r.ok ? r.rows || [] : []; EMP.sickUsed = r.ok && r.sick_used != null ? +r.sick_used : null; } catch { EMP.abs = EMP.abs || []; } return EMP.abs; }
 function myAbsCard(v, emp) {
   const card = h("div", { class: "card", id: "my-abs" });
-  const draw = () => { card.innerHTML = ""; const rows = EMP.abs || []; const td = today();
+  const draw = () => { card.innerHTML = ""; const rows = patFold(EMP.abs || []); const td = today();
     card.append(h("div", { class: "row" }, h("h2", {}, "🤒 " + evL("결석", "Absence")), h("span", { class: "sp" }),
+        h("button", { class: "btn", type: "button", id: "pat-btn", onclick: () => patSheet(rows.find(a => isPat(a) && a.status !== "approved" && a.days[0] >= addD(td, -60)), draw) }, "🍼 " + evL("출산휴가", "Paternity leave")),
         h("button", { class: "btn primary", type: "button", id: "abs-btn", onclick: () => absSheet(v, null, draw) }, evL("결석 알리기", "Report absence"))),
       h("small", { class: "muted" }, td >= LEAVE2027 ? evL("병가(연 5일 · 병원 진단서)·경조사(사촌까지 가족 사망·결혼 · 당일 1일 · 사망진단서·청첩장)는 증빙을 올리면 확인서 → 사장님이 확인하면 무급이지만 근태 문제 없음 (개근휴가 유지). 병가 6일째부터는 무단결근. 증빙이 없으면 7일 동안 보류 — 7일 안에 증빙을 올리면 확인서, 안 올리면 자동으로 무단결근.",
         "Sick (5 days a year · medical certificate) or bereavement / family (up to cousins: death or wedding · the day itself only · death certificate / invitation): attach proof → confirmation; once the manager approves it is unpaid but no attendance problem (monthly paid vacation kept). From the 6th sick day it is an unexcused absence. No proof → on hold for 7 days; add proof within 7 days, otherwise unexcused automatically.")
@@ -2442,14 +2461,35 @@ function myAbsCard(v, emp) {
       td >= LEAVE2027 ? h("p", { id: "my-sick", style: "margin:8px 0 0;font-weight:700" }, EMP.sickUsed != null ? evL(`🤒 ${td.slice(0, 4)}년 병가: 5일 중 ${Math.max(0, 5 - EMP.sickUsed)}일 남음`, `🤒 Sick leave ${td.slice(0, 4)}: ${Math.max(0, 5 - EMP.sickUsed)} of 5 days left`) : "",
         h("small", { class: "muted", style: "display:block;font-weight:400" }, evL("진단서에 '00부터 00까지 (ㅇ일)' 문구가 꼭 있어야 해요. 남은 병가는 12월 31일에 없어져요.", "The certificate must say 'from __ to __ (_ days)'. Unused sick days expire on December 31."))) : null,
       rows.length ? h("div", { class: "list", style: "margin-top:8px" }, rows.slice(0, 8).map(a => h("div", { class: "item", style: "display:block" },
-        h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, absDayL(a.day)), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
-          a.status === "noted" && a.kind !== "personal" && a.day >= addD(td, -7) ? h("button", { class: "btn sm primary", type: "button", onclick: () => absSheet(v, a, draw) }, "📷 " + evL("증빙 올리기", "Add proof")) : null,
-          a.day >= td && (a.status === "noted" || a.status === "pending") ? h("button", { class: "btn sm ghost", type: "button", onclick: () => confirmSheet(evL("결석 알림을 취소할까요?", "Cancel this absence?"), async () => {
+        h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, absDaysL(a)), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
+          isPat(a) && a.status !== "approved" ? h("button", { class: "btn sm primary", type: "button", onclick: () => patSheet(a, draw) }, "📷 " + evL("서류 올리기", "Add documents")) : null,
+          a.status === "noted" && a.kind !== "personal" && !isPat(a) && a.day >= addD(td, -7) ? h("button", { class: "btn sm primary", type: "button", onclick: () => absSheet(v, a, draw) }, "📷 " + evL("증빙 올리기", "Add proof")) : null,
+          !isPat(a) && a.day >= td && (a.status === "noted" || a.status === "pending") ? h("button", { class: "btn sm ghost", type: "button", onclick: () => confirmSheet(evL("결석 알림을 취소할까요?", "Cancel this absence?"), async () => {
             try { const r = await db.empAbsenceCancel(EMP.no, EMP.pin, a.id); if (!r.ok) throw new Error(absErr(r.err)); await loadMyAbs(); draw(); } catch (e) { toast(errMsg(e)); } }, { ask: true }) }, evL("취소", "Cancel")) : null,
-          h("button", { class: "btn sm", type: "button", onclick: () => docSheet(absDoc(a, emp, v.signature), absDocName(a, emp)) }, "🖨 " + (absIsConf(a) ? t("lt_conf") : t("lt_ex")))),
+          h("button", { class: "btn sm", type: "button", onclick: () => docSheet(absDoc(a, emp, v.signature), absDocName(a, emp)) }, "🖨 " + (isPat(a) ? evL("출산휴가서", "Leave form") : absIsConf(a) ? t("lt_conf") : t("lt_ex")))),
         a.decided_note ? h("div", { class: "muted", style: "font-size:13px" }, "💬 " + a.decided_note) : null))) : null); };
   if (EMP.abs) draw(); else { draw(); loadMyAbs().then(draw); }
   return card;
+}
+// 🍼 paternity leave: new request (cur = undefined) or add the documents to an existing one
+function patSheet(cur, done) {
+  const st = { from: cur ? cur.days[0] : today(), to: cur ? cur.days[cur.days.length - 1] : addD(today(), 6), photos: [] };
+  const inp = (k, id) => h("input", { type: "date", id, value: st[k], disabled: !!cur, style: "flex:1;min-width:130px", onchange: e => { st[k] = e.target.value; } });
+  const note = h("textarea", { rows: 2, maxlength: 200, placeholder: evL("메모 (선택)", "Note (optional)"), style: "width:100%;margin-top:10px" });
+  const send = () => {
+    if (cur && !st.photos.length) return toast(evL("사진을 올려 주세요", "Attach a photo"));
+    if (!st.from || !st.to || st.to < st.from) return toast(absErr("pat_range"));
+    confirmSheet(st.photos.length ? evL("서류와 함께 보낼까요? 사장님이 승인하면 유급이에요.", "Send with your documents? It is paid once the manager approves.") : evL("서류 없이 먼저 보낼까요? 나중에 여기서 서류를 올려 주세요.", "Send without documents for now? Please add them here later."), async () => {
+      try { const r = await db.empPaternity(EMP.no, EMP.pin, st.from, st.to, cur ? null : note.value, st.photos); if (!r.ok) throw new Error(absErr(r.err));
+        close(); toast(r.status === "pending" ? evL("보냈어요 · 사장님 확인 대기", "Sent · waiting for the manager") : evL("보냈어요 · 서류를 꼭 올려 주세요", "Sent · please add your documents")); await loadMyAbs(); done && done(); } catch (e) { toast(errMsg(e)); } }, { ask: true }); };
+  const close = sheet([h("h3", {}, "🍼 " + (cur ? evL("출산휴가 서류 올리기", "Paternity leave documents") : evL("출산휴가 신청", "Paternity leave request"))),
+    h("p", { class: "muted", style: "margin:0 0 10px;font-size:14px" }, evL("결혼한 남자 직원이 아내의 출산(유산 포함) 때 쓰는 유급 휴가예요. 근무일 7일까지, 네 번째 출산까지예요.", "Paid leave for married male staff when their wife gives birth (or has a miscarriage). Up to 7 work days, for the first 4 deliveries.")),
+    h("label", { style: "font-weight:700" }, evL("첫날 ~ 마지막 날", "First day – last day")),
+    h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin:6px 0 12px" }, inp("from", "pat-from"), h("span", {}, "~"), inp("to", "pat-to")),
+    h("label", { style: "font-weight:700" }, evL("서류 사진 (최대 3장)", "Document photos (up to 3)")),
+    h("small", { class: "muted", style: "display:block" }, evL("① 혼인증명서 ② 출산 증빙 (진단서 또는 아기 출생증명서) — 두 가지를 같이 올려 주세요.", "① Marriage certificate ② Proof of delivery (medical certificate or the baby's birth certificate) — please add both together.")),
+    absPhotoPicker(st.photos, () => { }), cur ? null : note,
+    h("div", { class: "row", style: "margin-top:12px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", onclick: () => close() }, t("close")), h("button", { class: "btn primary", type: "button", id: "pat-send", onclick: send }, evL("보내기", "Send")))]);
 }
 // new absence (cur = null) or add proof to an existing one
 function absSheet(v, cur, done) {
@@ -2482,7 +2522,7 @@ function absSheet(v, cur, done) {
     body.append(h("label", { style: "font-weight:700" }, evL("어느 날?", "Which day?")),
       h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin:6px 0 12px" }, days.map(d => chip(st.day === d, `${absDayL(d)} · ${SHIFT_LABEL(shOf(d) || cur?.plan_shift || "")}`, () => { if (!cur) { st.day = d; draw(); } }))),
       h("label", { style: "font-weight:700" }, evL("이유", "Reason")),
-      h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin:6px 0 12px" }, Object.keys(ABS_KIND).filter(k => !cur || k !== "personal").map(k => chip(st.kind === k, absKindL(k), () => { st.kind = k; if (k === "personal") st.photos.length = 0; draw(); }, "abs-k-" + k))),
+      h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin:6px 0 12px" }, Object.keys(ABS_KIND).filter(k => k !== "paternity" && (!cur || k !== "personal")).map(k => chip(st.kind === k, absKindL(k), () => { st.kind = k; if (k === "personal") st.photos.length = 0; draw(); }, "abs-k-" + k))),
       st.kind && st.kind !== "personal" ? h("div", {}, h("label", { style: "font-weight:700" }, evL("증빙 사진 (최대 3장)", "Proof photo (up to 3)")),
         h("small", { class: "muted", style: "display:block" }, st.kind === "sick" ? (absPaid(st) ? evL("진단서·처방전·병원 영수증 등", "Medical certificate, prescription, hospital receipt…") : certNeed(st) ? evL("병원 진단서 (연 5일까지) · '00부터 00까지 (ㅇ일)' 문구가 꼭 있어야 해요", "Medical certificate from the doctor (up to 5 days a year) · it must say 'from __ to __ (_ days)'") : evL("병원 진단서 (연 5일까지)", "Medical certificate from the doctor (up to 5 days a year)")) : (absPaid(st) ? evL("부고·사망진단서·청첩장 등", "Death notice / certificate, invitation…") : evL("사촌까지 가족 · 사망진단서 또는 청첩장 · 당일 1일만", "Family up to cousins · death certificate or wedding invitation · the day itself only"))),
         absPhotoPicker(st.photos, () => { showResult(); if (certBox) certBox.hidden = !st.photos.length; }), certBox = certNeed(st) ? certFields() : null) : null,
@@ -2509,19 +2549,20 @@ const absDocName = (a, e) => `${absIsConf(a) ? "Confirmation" : "Explanation let
 function absDoc(a, e, sig) {
   e = e || {}; const name = e.info?.full_name || e.name || "";
   const row = (x, y) => h("tr", {}, h("th", { style: "text-align:left;width:38%;padding:6px;border:1px solid #999;background:#f3f3f3" }, x), h("td", { style: "padding:6px;border:1px solid #999" }, y));
-  const kindEn = { sick: "Sick leave", family: "Bereavement / family emergency", personal: "Personal reason" }[a.kind] || "";
-  const conf = absIsConf(a);
+  const kindEn = { sick: "Sick leave", family: "Bereavement / family emergency", personal: "Personal reason", paternity: "Paternity leave (RA 8187)" }[a.kind] || "";
+  const conf = absIsConf(a) || isPat(a); const dL = d => new Date(d + "T00:00:00").toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
   return h("div", { class: "slip", style: "font-family:Arial,sans-serif;color:#000;background:#fff;padding:24px;max-width:720px" },
-    h("h2", { style: "text-align:center;margin:0 0 4px" }, conf ? "CONFIRMATION OF ABSENCE / 확인서" : "EXPLANATION LETTER — ABSENCE / 사유서"), h("div", { style: "text-align:center;margin-bottom:16px" }, "Paltong"),
+    h("h2", { style: "text-align:center;margin:0 0 4px" }, isPat(a) ? "PATERNITY LEAVE / 출산휴가" : conf ? "CONFIRMATION OF ABSENCE / 확인서" : "EXPLANATION LETTER — ABSENCE / 사유서"), h("div", { style: "text-align:center;margin-bottom:16px" }, "Paltong"),
     h("table", { style: "width:100%;border-collapse:collapse;font-size:14px" },
       row("Employee name", name), row("Position", e.position || ""),
-      row("Date of absence", new Date(a.day + "T00:00:00").toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric", weekday: "short" })),
-      row("Scheduled shift", a.plan_shift ? SHIFT_LABEL(a.plan_shift) : "—"), row("Reason", kindEn),
+      row(a.days?.length > 1 ? `Work days on leave (${a.days.length})` : "Date of absence", (a.days || [String(a.day)]).map(dL).join(" · ")),
+      isPat(a) ? null : row("Scheduled shift", a.plan_shift ? SHIFT_LABEL(a.plan_shift) : "—"), row("Reason", kindEn),
       row("Proof attached", (a.proof_n ?? (a.proof || []).length) ? `${a.proof_n ?? a.proof.length} photo(s)${a.proof_at ? " · " + fmtD(a.proof_at) : ""}` : "None"),
       a.cert_from && a.cert_to ? row("Medical certificate", `From ${a.cert_from} to ${a.cert_to} (${certDays(a.cert_from, a.cert_to)} day(s))`) : null,
-      row("Status", a.status === "approved" ? (absPaid(a) ? "Approved — excused absence, paid 1 day" : "Approved — excused absence, unpaid (no attendance problem)") : a.status === "pending" ? "Waiting for approval" : a.status === "rejected" ? "Rejected — unexcused absence" : "Noted — unexcused absence (no proof)")),
+      row("Status", isPat(a) ? { approved: "Approved — paid leave", pending: "Waiting for approval", rejected: "Rejected — unpaid day off" }[a.status] || "Documents needed" : a.status === "approved" ? (absPaid(a) ? "Approved — excused absence, paid 1 day" : "Approved — excused absence, unpaid (no attendance problem)") : a.status === "pending" ? "Waiting for approval" : a.status === "rejected" ? "Rejected — unexcused absence" : "Noted — unexcused absence (no proof)")),
     h("h3", { style: "margin:18px 0 6px" }, "Note / 메모"), h("div", { style: "border:1px solid #999;min-height:70px;padding:10px;white-space:pre-wrap;font-size:14px" }, [a.note, a.decided_note ? "Manager: " + a.decided_note : ""].filter(Boolean).join("\n")),
-    h("p", { style: "font-size:13px;margin:14px 0 0" }, conf
+    h("p", { style: "font-size:13px;margin:14px 0 0" }, isPat(a) ? "I request paternity leave on the work days above for the delivery (or miscarriage) of my legal wife, with whom I live. I understand it is paid only after the manager approves my marriage certificate and proof of delivery."
+      : conf
       ? (absPaid(a) ? "I was absent on the date above for the reason stated and I attached proof. I understand the day is paid as an excused absence only if the manager approves the proof; otherwise it is an unexcused absence."
         : "I was absent on the date above for the reason stated and I attached proof. I understand the day is unpaid, and it is an excused absence (no attendance problem) only if the manager approves the proof; otherwise it is an unexcused absence.")
       : "I confirm that I was absent on the date above without proof. I understand this is an unexcused absence: the day is not paid (monthly salary: deducted) and I do not earn the monthly paid vacation (Contract §3.2) for that month."),
@@ -2534,11 +2575,12 @@ const LEAVE2027 = "2027-01-01";
 // owner 2026-12-08: sick leave is ALWAYS unpaid from the 2026-12-01 payroll on (paid sick days before that are not taken back);
 // the only difference from an unexcused absence is that an approved sick day is not an attendance problem. Bereavement stays paid until 2027.
 const SICK_UNPAID = "2026-12-01";
-const absPaid = a => String(a.day) < (a.kind === "sick" ? SICK_UNPAID : LEAVE2027);
+const absPaid = a => isPat(a) || String(a.day) < (a.kind === "sick" ? SICK_UNPAID : LEAVE2027);
 function applyAbsences(days, list) {
   const by = Object.fromEntries((list || []).map(a => [String(a.day), a]));
   for (const d of days || []) { const a = by[d.date]; delete d.abs;
     if (!a || d.prevPaid || d.card || d.sepPay) continue;
+    if (isPat(a)) { d.shift = ""; d.ot = null; d.type = a.status === "approved" ? "excused" : "off"; delete d.absHold; if (a.status === "approved" || a.status === "pending") d.abs = a.status; continue; }   // paternity: never an unexcused absence
     d.shift = ""; d.ot = null; d.type = a.status === "approved" ? (absPaid(a) ? "excused" : "excusedUnpaid") : "absent"; d.abs = a.status; if (absHold(a)) d.absHold = absHoldTo(a); else delete d.absHold; }
   return days;
 }
@@ -2548,23 +2590,24 @@ async function absenceCard() {
   const card = h("div", { class: "card", id: "abs-review" }, h("h2", {}, "🤒 " + evL("결석 확인", "Absences")),
     h("small", { class: "muted" }, evL("2027년부터: 승인해도 무급 · 근태 문제 없음, 병가는 연 5일까지 (6일째는 승인해도 자동 무단결근) · 진단서에 '00부터 00까지 (ㅇ일)' 문구 필수, 경조사는 당일 1일만. 병가는 12/1부터 무급: 승인 = 무급이지만 근태 문제 없음 (개근휴가 유지). 증빙 있는 경조사 = 확인서 → 승인하면 유급 1일 (2026년까지 · SIL 안 씀, 개근휴가 유지). 반려하면 무단결근. 증빙 없는 병가·경조사는 7일 보류 → 그 안에 증빙이 없으면 자동 무단결근 (개인 사유는 바로 무단결근). 급여 화면에 자동 반영돼요.",
       "From 2027: approved = unpaid but no attendance problem; sick leave up to 5 days a year (the 6th becomes unexcused automatically even if approved); bereavement / family the day itself only. Sick leave is unpaid from Dec 1: approve = unpaid but no attendance problem (monthly paid vacation kept). Bereavement with proof = confirmation → approve = paid 1 day (until 2026 · no SIL, keeps the monthly paid vacation). Reject = unexcused. Sick / bereavement without proof = on hold for 7 days, then unexcused automatically if no proof (personal reason = unexcused right away). Payroll picks it up automatically.")));
-  let rows = []; try { rows = await db.listAbsences({ from: addD(today(), -45), withProof: true }); } catch (e) { card.append(h("p", { class: "muted" }, errMsg(e))); return card; }
+  let rows = []; try { rows = patFold(await db.listAbsences({ from: addD(today(), -60), withProof: true })); } catch (e) { card.append(h("p", { class: "muted" }, errMsg(e))); return card; }
   const big = src => sheet([h("img", { src, style: "width:100%;height:auto;border-radius:6px" }), h("div", { class: "row" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", onclick: () => document.getElementById("sheetRoot").innerHTML = "" }, t("close")))]);
   const decide = (a, ok) => { const memo = h("input", { type: "text", maxlength: 200, placeholder: evL("메모 (선택)", "Note (optional)"), style: "width:100%" });
-    const chk = ok && certNeed(a) ? h("input", { type: "checkbox", id: "abs-cert-ok", style: "width:20px;height:20px" }) : null;
-    const close = sheet([h("h3", {}, `${a.employees?.name} · ${absDayL(a.day)} — ` + (ok ? (absPaid(a) ? evL("승인 (유급 1일)", "Approve (paid 1 day)") : evL("승인 (무급 · 근태 문제 없음)", "Approve (unpaid · no attendance problem)")) : evL("반려 (무단결근)", "Reject (unexcused)"))), chk ? h("label", { style: "display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:700" }, chk,
-        h("span", {}, evL(`진단서 사진에 '부터 ~ 까지 (ㅇ일)' 문구가 있고 기간이 맞아요${certL(a) ? " — " + certL(a) : ""}`, `The certificate photo says 'from … to … (N days)' and the period matches${certL(a) ? " — " + certL(a) : ""}`))) : null, memo,
+    const chk = ok && (certNeed(a) || isPat(a)) ? h("input", { type: "checkbox", id: "abs-cert-ok", style: "width:20px;height:20px" }) : null;
+    const close = sheet([h("h3", {}, `${a.employees?.name} · ${absDaysL(a)} — ` + (isPat(a) ? (ok ? evL("출산휴가 승인 (유급)", "Approve paternity leave (paid)") : evL("반려 (무급 휴무)", "Reject (unpaid day off)")) : ok ? (absPaid(a) ? evL("승인 (유급 1일)", "Approve (paid 1 day)") : evL("승인 (무급 · 근태 문제 없음)", "Approve (unpaid · no attendance problem)")) : evL("반려 (무단결근)", "Reject (unexcused)"))), chk ? h("label", { style: "display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:700" }, chk,
+        h("span", {}, isPat(a) ? evL("혼인증명서와 출산 증빙을 모두 확인했어요", "I checked both the marriage certificate and the proof of delivery") : evL(`진단서 사진에 '부터 ~ 까지 (ㅇ일)' 문구가 있고 기간이 맞아요${certL(a) ? " — " + certL(a) : ""}`, `The certificate photo says 'from … to … (N days)' and the period matches${certL(a) ? " — " + certL(a) : ""}`))) : null, memo,
       h("div", { class: "row", style: "margin-top:10px" }, h("span", { class: "sp" }), h("button", { class: "btn", type: "button", onclick: () => close() }, t("cancel")),
-        h("button", { class: "btn " + (ok ? "primary" : "danger"), type: "button", onclick: async () => { if (chk && !chk.checked) return toast(evL("진단서 기간 문구를 확인하고 체크해 주세요", "Check the period on the certificate first")); try { const r = await db.absenceDecide(a.id, ok, memo.value); if (!r.ok) throw new Error(t("noData")); close(); if (ok && r.status === "rejected") toast("⚠️ " + (r.why === "sick_cap" ? evL("병가 연 5일을 넘어서 무단결근으로 처리됐어요", "Over 5 sick days this year → unexcused absence") : evL("경조사는 당일 1일만이라 무단결근으로 처리됐어요", "Bereavement / family is 1 day only → unexcused absence"))); render(); } catch (e) { toast(errMsg(e)); } } }, ok ? evL("승인", "Approve") : evL("반려", "Reject")))]); };
+        h("button", { class: "btn " + (ok ? "primary" : "danger"), type: "button", onclick: async () => { if (chk && !chk.checked) return toast(isPat(a) ? evL("서류를 확인하고 체크해 주세요", "Check the documents first") : evL("진단서 기간 문구를 확인하고 체크해 주세요", "Check the period on the certificate first")); try { const r = await db.absenceDecide(a.id, ok, memo.value); if (!r.ok) throw new Error(t("noData")); close(); if (r.late) toast("⚠️ " + evL("이미 확정된 급여 기간이 있어요. 일급 직원이면 다음 급여에 소급으로 넣어 주세요.", "Part of this is in a payroll that is already final. For daily-paid staff, add it as retro pay in the next payroll.")); if (ok && r.status === "rejected") toast("⚠️ " + (r.why === "sick_cap" ? evL("병가 연 5일을 넘어서 무단결근으로 처리됐어요", "Over 5 sick days this year → unexcused absence") : evL("경조사는 당일 1일만이라 무단결근으로 처리됐어요", "Bereavement / family is 1 day only → unexcused absence"))); render(); } catch (e) { toast(errMsg(e)); } } }, ok ? evL("승인", "Approve") : evL("반려", "Reject")))]); };
   const line = a => h("div", { class: "item", style: "display:block" },
-    h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, a.employees?.name || "?"), h("span", {}, absDayL(a.day) + (a.plan_shift ? " · " + SHIFT_LABEL(a.plan_shift) : "")), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
+    h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, a.employees?.name || "?"), h("span", {}, absDaysL(a) + (a.plan_shift && !isPat(a) ? " · " + SHIFT_LABEL(a.plan_shift) : "")), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
       (a.proof || []).length && a.status !== "approved" ? h("button", { class: "btn sm primary", type: "button", onclick: () => decide(a, true) }, evL("승인", "Approve")) : null,
       (a.proof || []).length && a.status !== "rejected" ? h("button", { class: "btn sm", type: "button", onclick: () => decide(a, false) }, evL("반려", "Reject")) : null,
-      h("button", { class: "btn sm", type: "button", onclick: () => docSheet(absDoc(a, a.employees, sigOf(a.employee_id)), absDocName(a, a.employees)) }, "🖨 " + (absIsConf(a) ? t("lt_conf") : t("lt_ex")))),
+      h("button", { class: "btn sm", type: "button", onclick: () => docSheet(absDoc(a, a.employees, sigOf(a.employee_id)), absDocName(a, a.employees)) }, "🖨 " + (isPat(a) ? evL("출산휴가서", "Leave form") : absIsConf(a) ? t("lt_conf") : t("lt_ex")))),
     (a.proof || []).length ? h("div", { class: "row", style: "gap:6px;margin-top:6px" }, a.proof.map(p => h("img", { src: p, style: "width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:pointer", onclick: () => big(p) }))) : null,
     certNeed(a) && (a.proof || []).length ? h("div", { style: "font-size:13px;font-weight:700;margin-top:4px" + (certL(a) ? "" : ";color:var(--bad)") }, certL(a) ? "📄 " + certL(a) : "⚠️ " + evL("진단서 기간 없음", "No period from the certificate")) : null,
     a.note || a.decided_note ? h("div", { class: "muted", style: "font-size:13px" }, [a.note ? "“" + a.note + "”" : "", a.decided_note ? "💬 " + a.decided_note : ""].filter(Boolean).join(" · ")) : null);
-  const pend = rows.filter(a => a.status === "pending" || absHold(a)), done = rows.filter(a => !(a.status === "pending" || absHold(a)));
+  const open = a => a.status === "pending" || absHold(a) || (isPat(a) && a.status === "noted");
+  const pend = rows.filter(open), done = rows.filter(a => !open(a));
   if (pend.length) card.style.border = "2px solid var(--gold)";
   card.append(pend.length ? h("div", { class: "list" }, pend.map(line)) : h("p", { class: "muted" }, evL("확인할 결석이 없어요", "No absences to check")));
   if (done.length) card.append(h("details", {}, h("summary", { class: "muted" }, evL("최근 결석", "Recent absences") + ` (${done.length})`), h("div", { class: "list" }, done.map(line))));
@@ -3419,7 +3462,7 @@ const monthly = P.pay_type === "monthly";
   if (monthly && R.builtInOt) row(tf("basicSplit", { b: money(R.monthlyBasic / 2), o: money(R.builtInOt) }), "");
   if (monthly && R.otPay) row(`${t("otExtra")} (${R.otHours}h)`, money(R.otPay)); else if (monthly && R.otHours) row(`${t("otIncl")} · ${R.otHours}h`, "0.00"); else if (R.otPay) row(paper ? `${tf("ot", { h: R.hoursPerDay || 10 })} ${R.otHours}h × ₱${money(R.hourly)}` : `${t("otC")} (${R.otHours}h)`, money(R.otPay));
   if (R.ndPay) row(`${t("nd")} (${R.ndHours}h)`, money(R.ndPay));
-  if (R.silPay - (R.mpvPay || 0) > 0) row(`${t("silPay")} · SIL (${R.silDays - (R.mpvDays || 0)})`, money(R.silPay - (R.mpvPay || 0))); if (R.mpvPay) row(`${evL("개근휴가", "Monthly paid vacation")} · MPV (${R.mpvDays})`, money(R.mpvPay)); if (R.holidayOffPay) row(t("holOff"), money(R.holidayOffPay)); if (R.excusedPay) row(`${evL("병가·경조사 (확인서)", "Excused absence (proof)")} (${R.excusedDays})`, money(R.excusedPay));
+  if (R.silPay - (R.mpvPay || 0) > 0) row(`${t("silPay")} · SIL (${R.silDays - (R.mpvDays || 0)})`, money(R.silPay - (R.mpvPay || 0))); if (R.mpvPay) row(`${evL("개근휴가", "Monthly paid vacation")} · MPV (${R.mpvDays})`, money(R.mpvPay)); if (R.holidayOffPay) row(t("holOff"), money(R.holidayOffPay)); if (R.excusedPay) row(`${evL("병가·경조사·출산휴가 (확인서)", "Excused absence / paternity (proof)")} (${R.excusedDays})`, money(R.excusedPay));
   if (R.allowance) row(tf("allowance", { d: R.daysWorked, a: money(P.allowance_per_day ?? (R.daysWorked ? R.allowance / R.daysWorked : 0)) }), money(R.allowance));
   // ledger items (advances / shortage / other / bonus) itemized by date when we have them (live payroll or saved with the result)
   const items = (R.ledgerItems || P.ledger || []).filter(l => l.kind !== "shortage" || (l.verified && l.authorized));

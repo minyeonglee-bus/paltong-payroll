@@ -3,6 +3,10 @@
 **For now: weekday staffing every day** (owner 2026-12-24) — kitchen 3, riders 3, hall 2, also on Fri/Sat and holidays.
 See `supabase/pr_team_need_weekday.sql` (how to undo) and `WEEKDAY_ONLY` in `solve.py`.
 
+**Lorence never works alone** (owner 2026-12-27): on his days the other cooks cover all 24 hours (3 → 8-18 / 18-4 / 22-8, 2 → 8-20 / 20-8) and he
+overlaps them (18-4 or 20-6). Done in the database function `pr_auto_schedule` (`supabase/pr_sched_lorence_pair.sql`); `solve.py` does not know this rule yet.
+`pr_settings.kitchen_manual_through` = kitchen rows up to that date are hand-made and kept.
+
 Plans next Sunday–Saturday for kitchen (5), hall (3) and riders (4) and saves it to `pr_plan`
 (hall rows sync to the Cash Book `shifts` table by trigger). Rules are in the docstring of `solve.py`.
 
