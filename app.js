@@ -771,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-28-team", positions: ["kitchen", "waiter", "rider"],   // same-part schedule (owner 12/28)
+    ko: ["👥 같은 파트 동료의 스케줄을 볼 수 있어요: 근태 → '우리 파트 스케줄' (어제부터 2주 뒤까지).", "홈에도 놓을 수 있어요: 홈 맨 아래 '홈 꾸미기'에서 고르세요."],
+    en: ["👥 You can now see the schedule of everyone in your team: Attendance → 'Team schedule' (yesterday to 2 weeks ahead).", "You can also put it on Home: tap 'Customize Home' at the bottom of Home."] },
   { id: "2026-12-27-paternity",   // paternity leave in the app (owner 12/27)
     ko: ["🍼 남편 출산휴가를 앱에서 신청할 수 있어요: 근태 → 결석 → '출산휴가'.",
       "결혼한 남자 직원이 아내의 출산(유산 포함) 때 근무일 7일까지 유급으로 쉴 수 있어요 (네 번째 출산까지).",
@@ -1718,6 +1721,7 @@ function renderStaffHome() {
   // shortcuts staff can put on Home (✏️ 홈 꾸미기) — [key, label, card]
   const PIN = [["clock", "⏱ " + evL("출퇴근", "Clock in / out"), () => clockCard()],
     ["sched", "🗓 " + evL("내 스케줄", "My schedule"), () => mySchedCard(v, emp)],
+    ...((v.team || []).length ? [["team", "👥 " + evL("우리 파트 스케줄", "Team schedule"), () => teamSchedCard(v, emp)]] : []),
     ...(noPay ? [] : [["leave", "🌴 " + evL("휴가 신청 · SIL", "Leave request · SIL"), () => mySilCard(v)],
       ["est", "💰 " + evL("이번 급여 예상", "This pay estimate"), () => myEstCard(emp, v)],
       ["pay", "🧾 " + evL("급여명세서", "Payslips"), () => card(t("myPay"), payList, "my-pay-card")],
@@ -1731,8 +1735,8 @@ function renderStaffHome() {
     ["info", "👤 " + evL("내 정보", "My info"), () => myInfoCard(emp)]];
   EMP.PIN = PIN;
   const content = tab === "pay" ? [finalCard, myTcCard(v, emp), emp.info?.recv ? null : myRecvPrefCard(v, emp), my13DateCard(v), myEstCard(emp, v), card(t("myPay"), payList, "my-pay-card"), card(t("myLedger"), ledList, "my-ledger-card"), ...myAdvTab(v, emp), my13Card(v, emp), emp.info?.recv ? myRecvPrefCard(v, emp) : null]
-    : tab === "att" ? (noPay ? [card(t("myShifts"), shifts, "my-shifts-card"), mySchedCard(v, emp)]
-      : [mySilSelf(v.sil_sum, true), mySilCard(v), mySchedCard(v, emp), card(t("myShifts"), shifts, "my-shifts-card"), myAbsCard(v, emp), mentionsCard(v, false)])
+    : tab === "att" ? (noPay ? [card(t("myShifts"), shifts, "my-shifts-card"), mySchedCard(v, emp), teamSchedCard(v, emp)]
+      : [mySilSelf(v.sil_sum, true), mySilCard(v), mySchedCard(v, emp), teamSchedCard(v, emp), card(t("myShifts"), shifts, "my-shifts-card"), myAbsCard(v, emp), mentionsCard(v, false)])
     : tab === "warn" ? [warnBox()]
     : tab === "repair" ? [myEquipCard()]
     : tab === "docs" ? myDocsTab(v, emp)
@@ -1784,6 +1788,20 @@ function mySchedCard(v, emp) {
     h("td", { class: r.shift === "off" && suspSet.has(r.day) ? "susp" : r.shift === "off" && reqOff.has(r.day) ? "reqoff" : "" }, planLabel(r.shift, reqOff.has(r.day), mpvSet.has(r.day), r.shift === "off" && suspSet.has(r.day))), h("td", { class: "muted" }, by[r.day]?.shift ? by[r.day].shift.replace("-", "–") : by[r.day]?.in ? fmtT(by[r.day].in) + "–?" : "")));
   return h("div", { class: "card" }, h("h2", {}, t("mySched")), h("small", { class: "muted" }, t("mySchedHelp")),
     rows.length ? h("div", { class: "tbl" }, h("table", {}, h("tr", {}, h("th", {}, t("month")), h("th", {}, t("roster")), h("th", {}, t("clock"))), ...rows)) : h("span", { class: "muted" }, t("noData")));
+}
+/* ---- staff: same-position coworkers' plan (pr_emp_view.team, supabase/pr_team_sched.sql, owner 12/28) — any leave shows only as off ---- */
+function teamSchedCard(v, emp) {
+  if (!(v.team || []).length) return null;
+  const td = today(), days = Array.from({ length: 16 }, (_, i) => addD(td, i - 1));
+  const mine = Object.fromEntries((v.schedule || []).map(r => [String(r.day), r.shift]));
+  const ppl = [{ name: emp.name, days: mine, me: true }, ...v.team.map(p => ({ name: p.name, days: p.days || {} }))];
+  const cell = s => { if (!s) return "–"; if (s === "off" || s === "sil") return t("off"); const m = /^(\d+)-(\d+)$/.exec(s); return m ? `${m[1]}–${m[2] % 24 || 24}` : SHIFT_LABEL(s); };
+  const rows = days.filter(d => ppl.some(p => p.days[d])).map(d => h("tr", { class: d === td ? "today" : "" },
+    h("td", {}, `${+d.slice(5, 7)}/${+d.slice(8)} ` + t("dow")[new Date(d + "T00:00:00").getDay()]),
+    ...ppl.map(p => { const s = p.days[d], off = !s || s === "off" || s === "sil"; return h("td", { class: (p.me ? "me " : "") + (off ? "muted" : "") }, cell(s)); })));
+  return h("div", { class: "card", id: "my-team-sched" }, h("h2", {}, "👥 " + evL("우리 파트 스케줄", "Team schedule")),
+    h("small", { class: "muted" }, t("pos_" + (emp.position || "other")) + " · " + evL("시간은 24시간제 (18–4 = 저녁 6시~새벽 4시) · – 는 아직 안 정해짐", "24-hour time (18–4 = 6 PM to 4 AM) · – = not set yet")),
+    rows.length ? h("div", { class: "tbl" }, h("table", { class: "team" }, h("tr", {}, h("th", {}, evL("날짜", "Date")), ...ppl.map(p => h("th", { class: p.me ? "me" : "" }, p.me ? evL("나", "Me") : p.name))), ...rows)) : h("span", { class: "muted" }, t("noData")));
 }
 /* ---- staff 13th-month: estimate from paid payrolls this year (same math as the admin tab) ---- */
 /* ---- 13th month projected to December 31 (same math on the staff screen and the admin due tab) ---- */
