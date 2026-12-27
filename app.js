@@ -646,7 +646,7 @@ function mySilSelf(x, card) {
    The owner's notice is shown as written (English). Each day is answered separately; the answer goes straight into the
    schedule (pr_emp_event_set → pr_plan: work = event shift, off = 'off') and the owner gets a push.
    Worked event days are paid separately (₱5,000 for 12/31, meal + a day's pay for 1/1) → left out of the regular payroll. ---- */
-const EVENT = { id: "ny2027", until: "2027-01-01",
+const EVENT = { id: "ny2027", until: "2027-01-01", closed: true,   // owner 12/28: sign-up closed → hidden from staff (server: supabase/pr_event_ny_close.sql)
   notice: ["Hello everyone,",
     "Our original plan was to close on December 31. However, we have decided to adjust the schedule and operate for 12 hours only, from 5:00 PM on December 31 until 5:00 AM on January 1. The store will be closed for the rest of January 1.",
     "For those working during this 12-hour shift, payment will be as follows:",
@@ -695,7 +695,7 @@ function kitPick(r, after) {
 }
 /* popup for kitchen staff who have not chosen yet. "Later" closes it (clock-in is never blocked); it comes back the next time the app opens. */
 async function kitchenEventPopup(next) {
-  if (EMP.preview || !isKit(EMP.data?.employee) || today() >= EV_KIT.day) return next();
+  if (EVENT.closed || EMP.preview || !isKit(EMP.data?.employee) || today() >= EV_KIT.day) return next();
   let r; try { r = await db.empEventGet(EMP.no, EMP.pin, EVENT.id); } catch { return next(); }
   if (!r?.ok || (r.resp || []).some(x => x.day === EV_KIT.day)) return next();
   let close; const body = h("div", {});
@@ -708,7 +708,7 @@ async function kitchenEventPopup(next) {
 }
 const evL = (ko, en) => lang === "ko" ? ko : en;
 function myEventCard() {
-  if (today() > EVENT.until) return null;
+  if (EVENT.closed || today() > EVENT.until) return null;
   const kit = isKit(EMP.data?.employee);
   const card = h("div", { class: "card", id: "my-event", style: "border:2px solid var(--gold)" }, h("h2", {}, "🎆 " + evL("12/31 · 1/1 근무 안내", "Dec 31 · Jan 1 schedule")));
   card.append(h("div", { style: "font-size:14px;line-height:1.55;margin-bottom:10px" }, (kit ? [evL(EV_KIT.intro.ko, EV_KIT.intro.en), evL("12/31 급여는 근무가 끝나면 바로 전액 드려요. 정규 급여에는 안 들어가요.", "Your December 31 pay is given in full after the shift. It is not included in the regular payroll."), ...EVENT.notice.slice(5, 7)] : EVENT.notice).map(x => Array.isArray(x)
@@ -751,7 +751,7 @@ async function eventAdminCard() {
     plan = Object.fromEntries((await db.cashbookShifts(EVENT.days[0].day, EVENT.days[EVENT.days.length - 1].day)).map(r => [String(r.staff_name).trim().toLowerCase() + "|" + r.day, r.shift])); } catch (e) { return null; }
   const emps = S.employees.filter(e => e.active && !e.resigned_on && e.name !== "test" && !e.info?.no_payroll);
   const nm = id => S.employees.find(e => e.id === id)?.name || "?";
-  const card = h("div", { class: "card", id: "event-admin", style: "border:2px solid var(--gold)" }, h("h2", {}, "🎆 " + evL("연말 근무 신청 (직원 앱)", "New Year shift sign-up (staff app)")),
+  const card = h("div", { class: "card", id: "event-admin", style: "border:2px solid var(--gold)" }, h("h2", {}, "🎆 " + evL("연말 근무 신청 (직원 앱)", "New Year shift sign-up (staff app)") + (EVENT.closed ? evL(" · 마감", " · closed") : "")),
     h("small", { class: "muted" }, evL("직원이 누르면 스케줄에 자동 반영 (근무 → 해당 시간, 휴무 → OFF). 근무한 날은 정규 급여에서 빠지고 별도 지급.", "Answers go into the schedule automatically (work → event shift, off → OFF). Worked days are left out of the regular payroll (paid separately).")));
   for (const d of EVENT.days) {
     const mine = rows.filter(r => r.day === d.day), work = mine.filter(r => r.choice === "work").map(r => { const n = nm(r.employee_id), sh = plan[n.trim().toLowerCase() + "|" + d.day]; return n + (sh && sh !== "off" ? ` (${SHIFT_LABEL(sh)})` : ""); }), off = mine.filter(r => r.choice === "off").map(r => nm(r.employee_id));
@@ -771,6 +771,8 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-28-nyclosed", popup: false, ko: ["🎆 12/31 · 1/1 근무 신청은 마감됐어요. 내 근무는 근태 → 내 스케줄에서 확인하세요."],
+    en: ["🎆 Sign-up for Dec 31 · Jan 1 is closed. See your shift in Attendance → My schedule."] },
   { id: "2026-12-28-team", positions: ["kitchen", "waiter", "rider"],   // same-part schedule (owner 12/28)
     ko: ["👥 같은 파트 동료의 스케줄을 볼 수 있어요: 근태 → '우리 파트 스케줄' (어제부터 2주 뒤까지).", "홈에도 놓을 수 있어요: 홈 맨 아래 '홈 꾸미기'에서 고르세요."],
     en: ["👥 You can now see the schedule of everyone in your team: Attendance → 'Team schedule' (yesterday to 2 weeks ahead).", "You can also put it on Home: tap 'Customize Home' at the bottom of Home."] },
