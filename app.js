@@ -2459,7 +2459,7 @@ function myAbsCard(v, emp) {
         : evL("🤒 병가는 무급이에요 (12/1부터). 진단서 사진을 올리면 확인서 → 사장님이 확인하면 근태 문제 없음 (개근휴가 유지). 무단결근과 다른 건 근태 문제가 없다는 것뿐, 급여는 둘 다 없어요. 경조사는 증빙(부고 등)을 올리고 사장님이 확인하면 유급 1일 (2026년까지). 증빙이 없으면 7일 동안 보류 — 결석일부터 7일 안에 증빙을 올리면 확인서, 안 올리면 자동으로 무단결근 (그 달 개근휴가 없음). 📢 2027년 1월 1일부터: 경조사도 무급 (근태 문제 없음), 병가 연 5일까지, 진단서에 '00부터 00까지 (ㅇ일)' 문구 필수.",
         "🤒 Sick leave is unpaid (from Dec 1). Attach a medical certificate photo → confirmation; once the manager approves it is not an attendance problem (monthly paid vacation kept). The only difference from an unexcused absence is the attendance record — neither one is paid. Bereavement: attach proof (death notice…) → paid 1 day once the manager approves (until 2026). No proof → on hold for 7 days; add proof within 7 days, otherwise unexcused automatically (no monthly paid vacation that month). 📢 From January 1, 2027: bereavement is unpaid too (no attendance problem), sick leave up to 5 days a year, and the certificate must say 'from __ to __ (_ days)'.")),
       td >= LEAVE2027 ? h("p", { id: "my-sick", style: "margin:8px 0 0;font-weight:700" }, EMP.sickUsed != null ? evL(`🤒 ${td.slice(0, 4)}년 병가: 5일 중 ${Math.max(0, 5 - EMP.sickUsed)}일 남음`, `🤒 Sick leave ${td.slice(0, 4)}: ${Math.max(0, 5 - EMP.sickUsed)} of 5 days left`) : "",
-        h("small", { class: "muted", style: "display:block;font-weight:400" }, evL("진단서에 '00부터 00까지 (ㅇ일)' 문구가 꼭 있어야 해요. 남은 병가는 12월 31일에 없어져요.", "The certificate must say 'from __ to __ (_ days)'. Unused sick days expire on December 31."))) : null,
+        h("small", { class: "muted", style: "display:block;font-weight:400" }, evL("진단서에 '00부터 00까지 (ㅇ일)' 문구가 꼭 있어야 해요. 남은 병가는 12월 31일에 없어져요.", "The certificate must say 'from __ to __ (_ days)'. Unused sick days expire on December 31."))) : "",
       rows.length ? h("div", { class: "list", style: "margin-top:8px" }, rows.slice(0, 8).map(a => h("div", { class: "item", style: "display:block" },
         h("div", { class: "row", style: "align-items:center;gap:6px;flex-wrap:wrap" }, h("b", {}, absDaysL(a)), h("span", {}, absKindL(a.kind)), absPill(a), h("span", { class: "sp" }),
           isPat(a) && a.status !== "approved" ? h("button", { class: "btn sm primary", type: "button", onclick: () => patSheet(a, draw) }, "📷 " + evL("서류 올리기", "Add documents")) : null,
@@ -2467,7 +2467,7 @@ function myAbsCard(v, emp) {
           !isPat(a) && a.day >= td && (a.status === "noted" || a.status === "pending") ? h("button", { class: "btn sm ghost", type: "button", onclick: () => confirmSheet(evL("결석 알림을 취소할까요?", "Cancel this absence?"), async () => {
             try { const r = await db.empAbsenceCancel(EMP.no, EMP.pin, a.id); if (!r.ok) throw new Error(absErr(r.err)); await loadMyAbs(); draw(); } catch (e) { toast(errMsg(e)); } }, { ask: true }) }, evL("취소", "Cancel")) : null,
           h("button", { class: "btn sm", type: "button", onclick: () => docSheet(absDoc(a, emp, v.signature), absDocName(a, emp)) }, "🖨 " + (isPat(a) ? evL("출산휴가서", "Leave form") : absIsConf(a) ? t("lt_conf") : t("lt_ex")))),
-        a.decided_note ? h("div", { class: "muted", style: "font-size:13px" }, "💬 " + a.decided_note) : null))) : null); };
+        a.decided_note ? h("div", { class: "muted", style: "font-size:13px" }, "💬 " + a.decided_note) : null))) : ""); };
   if (EMP.abs) draw(); else { draw(); loadMyAbs().then(draw); }
   return card;
 }
