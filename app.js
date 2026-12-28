@@ -771,6 +771,13 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-28-paternity-rules",   // who gets paid paternity leave + options if not married (owner 12/28)
+    ko: ["🍼 출산휴가 기준 안내: 유급 7일은 법(RA 8187)에 따라 법적으로 결혼한 직원만 돼요 (혼인증명서 필요). 동거 중인 경우는 유급 대상이 아니에요. 출산 후 60일 안에 써야 해요.",
+      "결혼하지 않았다면 ① 무급휴무: 출산 증빙 서류가 있으면 최대 7일까지 조정할 수 있어요. '출산휴가' 버튼 말고 사장님께 메시지로 날짜를 알려 주세요.",
+      "② 아기 엄마의 휴가 나눠 받기 (RA 11210): 엄마가 SSS 출산휴가 대상이면 결혼하지 않았어도 본인 휴가 중 최대 7일을 아빠에게 나눠 줄 수 있어요. 나눠 줄 날짜 수를 적은 엄마의 서면 통지를 사장님께 주세요. SSS에 확인한 뒤 처리해요."],
+    en: ["🍼 Paternity leave rules: the 7 paid days are only for legally married staff, as the law says (RA 8187). A marriage certificate is needed. Living together is not covered. Use it within 60 days after the birth.",
+      "Not legally married? Option 1 – Unpaid leave: up to 7 days can be arranged if you have proof of the birth. Please message the manager with your dates (do not use the 'Paternity leave' button).",
+      "Option 2 – Days shared by the baby's mother (RA 11210): if she qualifies for SSS maternity leave, she can give you up to 7 days of her leave, even if you are not married. Give the manager her written notice with the number of days. We will check it with SSS first."] },
   { id: "2026-12-28-nyclosed", popup: false, ko: ["🎆 12/31 · 1/1 근무 신청은 마감됐어요. 내 근무는 근태 → 내 스케줄에서 확인하세요."],
     en: ["🎆 Sign-up for Dec 31 · Jan 1 is closed. See your shift in Attendance → My schedule."] },
   { id: "2026-12-28-team", positions: ["kitchen", "waiter", "rider"],   // same-part schedule (owner 12/28)
@@ -2504,6 +2511,7 @@ function patSheet(cur, done) {
         close(); toast(r.status === "pending" ? evL("보냈어요 · 사장님 확인 대기", "Sent · waiting for the manager") : evL("보냈어요 · 서류를 꼭 올려 주세요", "Sent · please add your documents")); await loadMyAbs(); done && done(); } catch (e) { toast(errMsg(e)); } }, { ask: true }); };
   const close = sheet([h("h3", {}, "🍼 " + (cur ? evL("출산휴가 서류 올리기", "Paternity leave documents") : evL("출산휴가 신청", "Paternity leave request"))),
     h("p", { class: "muted", style: "margin:0 0 10px;font-size:14px" }, evL("결혼한 남자 직원이 아내의 출산(유산 포함) 때 쓰는 유급 휴가예요. 근무일 7일까지, 네 번째 출산까지예요.", "Paid leave for married male staff when their wife gives birth (or has a miscarriage). Up to 7 work days, for the first 4 deliveries.")),
+    h("p", { class: "muted", id: "pat-unmarried", style: "margin:0 0 10px;font-size:14px" }, evL("법적으로 결혼한 직원만 신청할 수 있고, 출산 후 60일 안에 써야 해요. 결혼하지 않았다면 여기서 신청하지 말고 사장님께 메시지해 주세요: ① 출산 증빙이 있으면 무급휴무 최대 7일 ② 아기 엄마가 SSS 출산휴가 중 최대 7일을 나눠 주는 방법 (엄마의 서면 통지 필요).", "Only for legally married staff, and must be used within 60 days after the birth. Not married? Do not send this form. Message the manager instead: ① up to 7 days unpaid leave with proof of birth, or ② up to 7 days shared from the mother's SSS maternity leave (her written notice is needed).")),
     h("label", { style: "font-weight:700" }, evL("첫날 ~ 마지막 날", "First day – last day")),
     h("div", { class: "row", style: "gap:6px;flex-wrap:wrap;margin:6px 0 12px" }, inp("from", "pat-from"), h("span", {}, "~"), inp("to", "pat-to")),
     h("label", { style: "font-weight:700" }, evL("서류 사진 (최대 3장)", "Document photos (up to 3)")),
