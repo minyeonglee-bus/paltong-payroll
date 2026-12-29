@@ -771,6 +771,9 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-29-pay-early-adv", popup: false,   // no advance after the Dec 16–30 pay was received (owner 12/29 · supabase/pr_adv_paid_block.sql)
+    ko: ["💵 12/16–30 급여를 이미 받은 분은 12월 30일까지 가불을 신청할 수 없어요. 이번 급여를 전액 받았기 때문이에요."],
+    en: ["💵 If you already received your December 16–30 pay, you cannot request a cash advance until December 30, because this pay was already given in full."] },
   { id: "2026-12-29-pay-early",   // Dec 16–30 pay ready before the 30th, on request (owner 12/29)
     ko: ["💰 12/16–30 급여가 마감됐어요. 12월 30일 근무까지 모두 계산해서 미리 드려요.",
       "🙋 급여가 지금 필요한 분은 사장님께 말해 주세요. 급하지 않으면 원래대로 12월 30일에 받으면 돼요.",
