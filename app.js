@@ -771,6 +771,15 @@ async function eventAdminCard() {
    Every staff-facing change adds an entry at the TOP (id = date, newest first). Staff see the unseen entries once
    after login (remembered per phone + employee no.), and can reopen them from "My info". ---- */
 const WHATS_NEW = [
+  { id: "2026-12-29-pay-early",   // Dec 16–30 pay ready before the 30th, on request (owner 12/29)
+    ko: ["💰 12/16–30 급여가 마감됐어요. 12월 30일 근무까지 모두 계산해서 미리 드려요.",
+      "🙋 급여가 지금 필요한 분은 사장님께 말해 주세요. 급하지 않으면 원래대로 12월 30일에 받으면 돼요.",
+      "받기 전에 앱에서 급여명세서를 보고 '확인했어요'를 눌러 주세요.",
+      "🎆 12월 31일 근무는 이 급여에 안 들어가요. 12/31 근무가 끝나면 당일에 따로 드려요."],
+    en: ["💰 The December 16–30 payroll is closed. Work up to December 30 is already counted, so you can get your pay early.",
+      "🙋 If you need your pay now, please tell the owner. If it is not urgent, you will get it on December 30 as usual.",
+      "Before you receive it, please check your payslip in the app and press 'I checked it'.",
+      "🎆 Work on December 31 is not in this payroll. It is paid separately on the same day, after your shift."] },
   { id: "2026-12-28-paternity-rules",   // who gets paid paternity leave + options if not married (owner 12/28)
     ko: ["🍼 출산휴가 기준 안내: 유급 7일은 법(RA 8187)에 따라 법적으로 결혼한 직원만 돼요 (혼인증명서 필요). 동거 중인 경우는 유급 대상이 아니에요. 출산 후 60일 안에 써야 해요.",
       "결혼하지 않았다면 ① 무급휴무: 출산 증빙 서류가 있으면 최대 7일까지 조정할 수 있어요. '출산휴가' 버튼 말고 사장님께 메시지로 날짜를 알려 주세요.",
@@ -1144,12 +1153,12 @@ const NOTICES = [
   { id: "2026-12-20-payfinal", noAgree: true, title: { en: "December 16–30 Payroll — Finalized by Schedule", ko: "12/16–30 급여 확정 안내" },
     en: [
       "Your December 16–30 payroll is finalized now, based on the confirmed schedule up to December 30.",
-      "Work on December 30 is included in this payroll. (December 31 is paid in the January 1–15 payroll.)",
+      "Work on December 30 is included in this payroll. (December 31 is paid separately on the same day, after the shift.)",
       "If your schedule changes or you work extra, the difference (added or deducted) is applied to this December 30 payroll before it is paid. December pay and deductions do not move to next year's payroll.",
       "Cash advances, shortages and other deductions or bonuses dated up to December 30 are also applied to this December 30 payroll."],
     ko: [
       "12/16–30 급여는 12월 30일까지 확정된 스케줄 기준으로 지금 확정됩니다.",
-      "12월 30일 근무까지 이번 급여에 들어가요. (12월 31일 근무는 1월 1–15 급여)",
+      "12월 30일 근무까지 이번 급여에 들어가요. (12월 31일 근무는 당일에 따로 지급)",
       "스케줄 변경이나 엑스트라 근무가 있으면, 추가·공제는 지급 전에 이번 12/30 급여에 반영돼요. 12월 급여·공제는 내년(1월) 급여로 넘어가지 않아요.",
       "12월 30일까지의 가불·부족분·기타 공제·보너스도 이번 12/30 급여에 반영돼요."] },
   // owner 2026-11-26 05:22: Erika (resigned 10/28) — 13th month ready, pick up 11/27 · then a quitclaim "nothing more to receive".
